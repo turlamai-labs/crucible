@@ -72,9 +72,9 @@ try {
     Check-Action 'Read simulated DTCs' @('"dtcs":','"ok": true')
     Check-Action 'Plans' @('Bundled plans','plan.sim.json')
     Check-Action 'Verify without ECU contact' @('passed','Fingerprint:')
-    Enter-Path "$Plan.missing"
+    Enter-Path "${Plan}.missing"
     Check-Action 'Verify without ECU contact' @('plan-unreadable')
-    Enter-Path "$Plan.invalid"
+    Enter-Path "${Plan}.invalid"
     Check-Action 'Verify without ECU contact' @('plan-invalid')
     Enter-Path $Plan
     Check-Action 'Verify without ECU contact' @('passed','Fingerprint:')
