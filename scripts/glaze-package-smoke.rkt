@@ -120,7 +120,7 @@
    (define report (call-with-input-file (build-path evidence "native-report.json") read-json))
    (define checks (hash-ref report 'checks))
    (unless (and (equal? (hash-ref report 'hardware) "simulator-only")
-                (= (length checks) 20)
+                (= (length checks) 21)
                 (andmap (lambda (c) (eq? #t (hash-ref c 'passed #f))) checks)
                 (positive? (file-size (build-path evidence "bench.png"))))
      (error 'package-smoke "missing or failed packaged evidence"))
@@ -132,7 +132,7 @@
                            'launchWorkingDirectory "empty"
                            'scope "staged-source-isolation; build-time engine collection remains installed")
                    out)))
-   (displayln "[package-smoke] relocated packaged executable: all 20 checks passed")
+   (displayln "[package-smoke] relocated packaged executable: all 21 checks passed")
    (when interactive?
      ;; Normal production launch, no test-only flag. Copy a separate user
      ;; plan outside the deleted build source to exercise explicit path entry.
