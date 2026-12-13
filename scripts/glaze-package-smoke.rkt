@@ -125,7 +125,7 @@
    (define report (call-with-input-file (build-path evidence "native-report.json") read-json))
    (define checks (hash-ref report 'checks))
    (unless (and (equal? (hash-ref report 'hardware) "simulator-only")
-                (= (length checks) 21)
+                (= (length checks) 22)
                 (andmap (lambda (c) (eq? #t (hash-ref c 'passed #f))) checks)
                 (positive? (file-size (build-path evidence "bench.png"))))
      (error 'package-smoke "missing or failed packaged evidence"))
@@ -137,13 +137,16 @@
                            'launchWorkingDirectory "empty"
                            'scope "staged-source-isolation; build-time engine collection remains installed")
                    out)))
-   (displayln "[package-smoke] relocated packaged executable: all 21 checks passed")
+   (displayln "[package-smoke] relocated packaged executable: all 22 checks passed")
    (when interactive?
      ;; Normal production launch, no test-only flag. Copy a separate user
      ;; plan outside the deleted build source to exercise explicit path entry.
      (define user-plans (build-path tmp "user-plans"))
      (copy-directory/files (build-path root "examples") user-plans)
      (define plan (build-path user-plans "plan.sim.json"))
+     (define invalid-plan (string->path (string-append (path->string plan) ".invalid")))
+     (call-with-output-file invalid-plan #:exists 'truncate/replace
+       (lambda (out) (display "{\"segments\":\"not-an-array\"}" out)))
      (define interaction (build-path evidence (string-append platform "-interaction")))
      (when (directory-exists? interaction) (delete-directory/files interaction))
      (make-directory* interaction)
@@ -206,7 +209,7 @@
                (stop-native! child))))))
      (define trace (call-with-input-file (build-path interaction "interaction-trace.json") read-json))
      (unless (and (eq? #t (hash-ref trace 'completed #f))
-                  (= 8 (length (hash-ref trace 'actions '()))))
+                  (= 9 (length (hash-ref trace 'actions '()))))
        (error 'package-smoke "incomplete native interaction trace"))
      (printf "[package-smoke] six native ~a accessibility actions verified~n" platform)))
  (lambda () (remove-disposable-tree! tmp)))
