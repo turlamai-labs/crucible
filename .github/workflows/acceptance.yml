@@ -2,7 +2,7 @@ name: Product Acceptance
 
 on:
   push:
-    branches: [main, 'migration/**', 'feature/**']
+    branches: [main, 'migration/**']
   pull_request:
     branches: [main, 'migration/**']
   workflow_dispatch:
