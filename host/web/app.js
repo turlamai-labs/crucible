@@ -36,6 +36,8 @@
     $("validate-bench").disabled = value;
     $("read-dtcs").disabled = value;
     $("choose-plan").disabled = value;
+    planPath.disabled = value;
+    renderFixtures();
     renderSelection();
     renderVerification();
     renderEvidence();
@@ -432,7 +434,8 @@
   }
 
   $("theme-toggle").addEventListener("click", () => {
-    $("app").classList.toggle("dark");
+    const dark = $("app").classList.toggle("dark");
+    $("theme-toggle").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   });
   for (const button of document.querySelectorAll("[data-view]")) {
     button.addEventListener("click", () => showView(button.dataset.view));
