@@ -56,14 +56,17 @@
       else button.removeAttribute("aria-current");
     }
     const headings = {
-      bench: ["Bench", "Simulator readiness and diagnostics — no physical ECU is connected."],
+      bench: ["Bench", "Simulator readiness and diagnostics — this preview never contacts a physical ECU."],
       plans: ["Plans", "Select a bundled or local JSON plan, then verify it without ECU contact."],
       evidence: ["Evidence", "Review and export the immutable result of the latest verification."]
     };
     $("page-title").textContent = headings[view][0];
     $("page-subtitle").textContent = headings[view][1];
     $("window-section").textContent = headings[view][0];
-    if (view === "plans") $("verify-plan").focus({ preventScroll: true });
+    if (view === "plans") {
+      const target = $("verify-plan").disabled ? $("choose-plan") : $("verify-plan");
+      target.focus({ preventScroll: true });
+    }
   }
 
   function badge(label, kind = "") {
