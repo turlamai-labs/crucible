@@ -477,7 +477,25 @@
   renderFixtures();
   renderVerification();
   renderEvidence();
-  Promise.all([loadBench(), loadFixtures()])
-    .then(() => setStatus("Simulator ready. Select or choose a plan to begin."))
-    .catch((error) => setStatus(error.message, "error"));
+  Promise.allSettled([loadBench(), loadFixtures()]).then((results) => {
+    const benchResult = results[0];
+    const catalogResult = results[1];
+    if (benchResult.status === "rejected") {
+      $("bench-ecu").textContent = "Unavailable";
+      $("bench-transport").textContent = "Unavailable";
+      $("bench-ready").textContent = "Backend unavailable";
+    }
+    if (catalogResult.status === "rejected") {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "Bundled plans could not be loaded. Check that the FlashPilot backend started, then retry the application.";
+      $("fixture-list").replaceChildren(empty);
+    }
+    if (benchResult.status === "fulfilled" && catalogResult.status === "fulfilled") {
+      setStatus("Simulator ready. Select or choose a plan to begin.");
+    } else {
+      const error = benchResult.status === "rejected" ? benchResult.reason : catalogResult.reason;
+      setStatus("Backend initialization incomplete: " + (error && error.message ? error.message : String(error)), "error");
+    }
+  });
 })();
