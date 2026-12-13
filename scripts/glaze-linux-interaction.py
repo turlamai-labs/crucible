@@ -107,7 +107,18 @@ def main():
         check("Refresh status", "FlashPilot sim-ecu", "Ready · simulator", "Simulator status refreshed.")
         check("Validate bench", "transport.alive", '"passed": true')
         check("Read simulated DTCs", '"dtcs":', '"ok": true')
-        check("Plans", "Bundled plans", "plan.sim.json")
+        # Exercise the documented keyboard navigation rather than depend on
+        # WebKitGTK's AT-SPI action dispatch for this focus-changing button.
+        nav = button(frame, "Plans")
+        if not nav.queryComponent().grabFocus():
+            raise AssertionError("could not focus Plans navigation")
+        wait_for("focused Plans navigation",
+                 lambda: nav.getState().contains(pyatspi.STATE_FOCUSED))
+        subprocess.run(["xdotool", "key", "--clearmodifiers", "Return"],
+                       check=True, timeout=5)
+        wait_for("Plans result", lambda: visible(frame, "Bundled plans", "plan.sim.json"))
+        trace.append({"action": "Plans", "input": "native keyboard Return",
+                      "assertions": ["Bundled plans", "plan.sim.json"]})
         check("Verify without ECU contact", "passed", "Fingerprint:")
         field = wait_for("local plan path field", lambda: next(
             (n for n in walk(frame) if name(n) == "Local plan path"
@@ -132,6 +143,10 @@ def main():
         enter_path(args.plan)
         check("Verify without ECU contact", "passed", "Fingerprint:")
         check("Evidence", '"verificationId":', '"ok": true')
+    except Exception:
+        if frame is not None:
+            print("AT-SPI failure snapshot:", json.dumps(snapshot(frame), ensure_ascii=False), flush=True)
+        raise
     finally:
         (args.output / "interaction-trace.json").write_text(
             json.dumps({"platform": "linux", "scope": "packaged bench, plan verification and evidence views",
