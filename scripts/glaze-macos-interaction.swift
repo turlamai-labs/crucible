@@ -128,7 +128,7 @@ do {
         guard AXUIElementSetAttributeValue(field,kAXValueAttribute as CFString,value as CFString) == .success else { throw DriverError.failure("AXValue input failed") }
         let _: Bool = try wait("entered plan path") { str(field,kAXValueAttribute) == value ? true : nil }
     }
-    try check("Refresh status",["FlashPilot sim-ecu","\"ready\": true"])
+    try check("Refresh status",["FlashPilot sim-ecu","Ready · simulator","Simulator status refreshed."])
     try check("Validate bench",["transport.alive","\"passed\": true"])
     try check("Read simulated DTCs",["\"dtcs\":","\"ok\": true"])
     try check("Plans",["Bundled plans","plan.sim.json"])

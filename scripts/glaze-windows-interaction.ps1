@@ -67,7 +67,7 @@ try {
             [System.Windows.Automation.AutomationElement]::ProcessIdProperty,$AppPid)
         $desktop.FindFirst([System.Windows.Automation.TreeScope]::Children,$condition)
     }
-    Check-Action 'Refresh status' @('FlashPilot sim-ecu','"ready": true')
+    Check-Action 'Refresh status' @('FlashPilot sim-ecu','Ready · simulator','Simulator status refreshed.')
     Check-Action 'Validate bench' @('transport.alive','"passed": true')
     Check-Action 'Read simulated DTCs' @('"dtcs":','"ok": true')
     Check-Action 'Plans' @('Bundled plans','plan.sim.json')

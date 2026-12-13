@@ -54,7 +54,7 @@ racket scripts/glaze-package-smoke.rkt
 ## 仓库特定规矩
 
 - Glaze 固定消费 `b7c809b5f7fe5537cb41e9cd2fe32a0bc57120c2`（0.20.0 开发基线，含已合并 #256、#261），Waybill 固定消费 `bb13b2ec28991951343f244e4835b67fdcb895e2`（0.4.2）。禁止漂移到 main；升级 pin 同步 CI、验收与发行。禁止重新引入旧宿主依赖。
-- 不得以 Racket/CLI 测试替代 GUI 交付证明。`racket scripts/glaze-package-smoke.rkt` 从临时应用源码副本构建实际 Glaze 分发包，删除该副本并移动分发目录后，在独立空目录启动并验证 20 项仿真/API 与原生窗口证据。Product Acceptance 在 Windows/Linux 额外运行 `--interactive-windows` / `--interactive-linux`，通过系统无障碍接口验证六项真实操作；Windows 另运行 `scripts/glaze-windows-dialog-smoke.ps1`，验证原生对话框取消、保存和字节一致性；Linux 另运行 `scripts/glaze-linux-dialog-smoke.py`，使用真实 Zenity 对话框验证取消与保存、文件路径及快照字节一致性。macOS ARM64/Intel 在 #261 候选版本上均通过 20 项打包检查及六项真实 AX 操作（48922919800）；正式合并依赖 pin 后仍须重新验证。独立原生保存面板专项及完整桌面流程仍待验收。原生对话框专项为适配层集成测试，不等于正式页面全流程、安装/更新或 HIL 验收；原有验收要求继续有效；清理分支不得以删除旧代码作为替代验收已完成的证明。
+- 不得以 Racket/CLI 测试替代 GUI 交付证明。`racket scripts/glaze-package-smoke.rkt` 从临时应用源码副本构建实际 Glaze 分发包，删除该副本并移动分发目录后，在独立空目录启动并验证 22 项仿真/API 与原生窗口证据。Product Acceptance 在 Windows/Linux 额外运行 `--interactive-windows` / `--interactive-linux`，通过系统无障碍接口验证九项真实操作（包含计划选择、两种失败恢复及证据查看）；Windows 另运行 `scripts/glaze-windows-dialog-smoke.ps1`，验证原生对话框取消、保存和字节一致性；Linux 另运行 `scripts/glaze-linux-dialog-smoke.py`，使用真实 Zenity 对话框验证取消与保存、文件路径及快照字节一致性。macOS ARM64/Intel 在 #261 候选版本上均通过 20 项打包检查及六项真实 AX 操作（48922919800）；正式合并依赖 pin 后仍须重新验证。独立原生保存面板专项及完整桌面流程仍待验收。原生对话框专项为适配层集成测试，不等于正式页面全流程、安装/更新或 HIL 验收；原有验收要求继续有效；清理分支不得以删除旧代码作为替代验收已完成的证明。
 - 站点 `site/` 为生成+手维护混合，改 guide 先改 `docs/` 再按 pages.yml 流程同步。
 
 ## 组合定位（Portfolio placement）

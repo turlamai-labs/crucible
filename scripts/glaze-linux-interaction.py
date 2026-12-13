@@ -104,7 +104,7 @@ def main():
 
     try:
         frame = wait_for("packaged FlashPilot window", window)
-        check("Refresh status", "FlashPilot sim-ecu", '"ready": true')
+        check("Refresh status", "FlashPilot sim-ecu", "Ready · simulator", "Simulator status refreshed.")
         check("Validate bench", "transport.alive", '"passed": true')
         check("Read simulated DTCs", '"dtcs":', '"ok": true')
         check("Plans", "Bundled plans", "plan.sim.json")
