@@ -130,8 +130,8 @@ def main():
         check("Verify without ECU contact", '"fingerprint":', '"ok": true', '"segments": 1')
     finally:
         (args.output / "interaction-trace.json").write_text(
-            json.dumps({"platform": "linux", "scope": "packaged bench and verify page",
-                        "completed": len(trace) == 6, "actions": trace}, indent=2),
+            json.dumps({"platform": "linux", "scope": "packaged bench, plan verification and evidence views",
+                        "completed": len(trace) == 8, "actions": trace}, indent=2),
             encoding="utf-8"
         )
         if frame is not None:
