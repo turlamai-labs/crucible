@@ -10,6 +10,7 @@
          glaze/events
          glaze/dialogs
          racket/runtime-path
+         racket/path
          json
          "verify.rkt"
          "verification-export.rkt"
