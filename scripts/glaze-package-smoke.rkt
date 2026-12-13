@@ -208,8 +208,22 @@
              (lambda ()
                (stop-native! child))))))
      (define trace (call-with-input-file (build-path interaction "interaction-trace.json") read-json))
+     (define expected-actions (if (equal? platform "windows") 16 9))
      (unless (and (eq? #t (hash-ref trace 'completed #f))
-                  (= 9 (length (hash-ref trace 'actions '()))))
+                  (= expected-actions (length (hash-ref trace 'actions '()))))
        (error 'package-smoke "incomplete native interaction trace"))
-     (printf "[package-smoke] nine native ~a accessibility actions verified~n" platform)))
+     (when (equal? platform "windows")
+       ;; The driver's displayed JSON is obtained through UI Automation.
+       ;; Compare all domain fields, not just a fingerprint or success flag.
+       (define displayed
+         (call-with-input-file (build-path interaction "displayed-verification.json") read-json))
+       (define exported
+         (call-with-input-file (build-path interaction "packaged-verification.json") read-json))
+       (unless (and (equal? (hash-ref exported 'schema #f) "flashpilot.verification/v1")
+                    (equal? (hash-ref exported 'mode #f) "offline-verification")
+                    (eq? (hash-ref exported 'ecuContacted #t) #f)
+                    (equal? (hash-ref exported 'verification #f)
+                            (hash-remove displayed 'verificationId)))
+         (error 'package-smoke "native export differs from the displayed verification")))
+     (printf "[package-smoke] ~a native ~a accessibility actions verified~n" expected-actions platform)))
  (lambda () (remove-disposable-tree! tmp)))
