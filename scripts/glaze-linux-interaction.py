@@ -107,7 +107,8 @@ def main():
         check("Refresh status", "FlashPilot sim-ecu", '"ready": true')
         check("Validate bench", "transport.alive", '"passed": true')
         check("Read simulated DTCs", '"dtcs":', '"ok": true')
-        check("Verify without ECU contact", "Enter a plan path.")
+        check("Plans", "Bundled plans", "plan.sim.json")
+        check("Verify without ECU contact", "passed", "Fingerprint:")
         field = wait_for("local plan path field", lambda: next(
             (n for n in walk(frame) if name(n) == "Local plan path"
              and role(n) in ("text", "entry")), None
@@ -126,12 +127,15 @@ def main():
 
         enter_path(args.plan + ".missing")
         check("Verify without ECU contact", "plan-unreadable")
+        enter_path(args.plan + ".invalid")
+        check("Verify without ECU contact", "plan-invalid")
         enter_path(args.plan)
-        check("Verify without ECU contact", '"fingerprint":', '"ok": true', '"segments": 1')
+        check("Verify without ECU contact", "passed", "Fingerprint:")
+        check("Evidence", '"verificationId":', '"ok": true')
     finally:
         (args.output / "interaction-trace.json").write_text(
             json.dumps({"platform": "linux", "scope": "packaged bench, plan verification and evidence views",
-                        "completed": len(trace) == 8, "actions": trace}, indent=2),
+                        "completed": len(trace) == 9, "actions": trace}, indent=2),
             encoding="utf-8"
         )
         if frame is not None:
