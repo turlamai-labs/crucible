@@ -24,7 +24,7 @@ Portable CLI archive entry points depend on the release: the historical **v0.1.0
 
 1. Read the manual and choose a supplied simulator/example plan.
 2. Validate the plan and inspect deterministic output, failure status and logs without touching physical equipment.
-3. Run the built-in simulator through the CLI to obtain an audited flash report. The Glaze desktop workflow is still being qualified; do not treat the preview as a real-target programming cockpit.
+3. In the Glaze preview, open **Plans**, select a bundled simulator plan or choose a local JSON plan, then run **Verify without ECU contact**. Review the findings and read-only evidence snapshot. The native file/save dialogs and full desktop workflow are still being qualified; desktop flashing is disabled. Use the operator-controlled CLI to run the built-in simulator and obtain an audited flash report. Real-target programming remains a separate, explicitly controlled CLI operation.
 4. Before hardware use, match the exact adapter/firmware/ECU to a recorded qualification and establish recovery and power-loss procedures.
 
 ## Diagnostic CLI: `udid` and `request`
