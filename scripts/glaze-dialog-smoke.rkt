@@ -10,7 +10,9 @@
 (unless (= 1 (vector-length args)) (error 'dialog-smoke "expected absolute output directory"))
 (define output (path->complete-path (vector-ref args 0)))
 (make-directory* output)
-(define target (build-path output "native-evidence.json"))
+(define target (build-path output (if (eq? (system-type 'os) 'macosx)
+                                      "verification-evidence.json"
+                                      "native-evidence.json")))
 (when (file-exists? target) (error 'dialog-smoke "test destination already exists"))
 (define raw (domain:verify-plan (path->string (build-path examples "plan.sim.json"))))
 (unless (hash-ref (string->jsexpr raw) 'ok) (error 'dialog-smoke "fixture must verify"))
