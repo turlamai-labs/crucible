@@ -132,7 +132,7 @@
                                                        "plan-unreadable"))))
                  (define invalid-plan (build-path evidence-dir "invalid-plan.json"))
                  (call-with-output-file invalid-plan #:exists 'truncate/replace
-                   (lambda (out) (display "{\"segments\":\"not-an-array\"}" out)))
+                   (lambda (out) (display "[]" out)))
                  (check-route port token "/api/plan/verify"
                               (hasheq 'planPath (path->string invalid-plan))
                               "invalid-plan-recovery"
