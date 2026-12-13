@@ -154,18 +154,32 @@
 ;; TCP frame reader/writer with buffering (FrameReader)
 ;; ----------------------------------------------------------------------------
 
-;; Reads whatever bytes are available (at least one; blocking — dispose
-;; paths kill the owning thread). The frame reader reassembles frames.
-(define (read-chunk! in)
-  (define buffer (make-bytes 1024))
-  (define n (read-bytes-avail! buffer in))
-  (if (and n (not (eof-object? n)) (> n 0))
-      (bytes->list (subbytes buffer 0 n))
-      (doip-error "DoIP connection closed by peer.")))
+;; Read the next available TCP chunk while remaining responsive to
+;; cooperative UDS cancellation. A DoIP peer may keep the TCP socket open
+;; without sending a complete frame; a blocking port read would otherwise
+;; prevent the flash engine from observing its cancel token.
+(define (read-chunk! in cancel poll-seconds)
+  (let loop ()
+    (define ready
+      (sync/timeout
+       poll-seconds
+       (handle-evt in (lambda (_) 'input))
+       (handle-evt (cancel-evt cancel) (lambda (_) 'cancel))))
+    (cond
+      [(eq? ready 'cancel) (raise (make-cancelled-error))]
+      [(eq? ready 'input)
+       (define buffer (make-bytes 1024))
+       (define n (read-bytes-avail! buffer in))
+       (cond
+         [(eof-object? n) (doip-error "DoIP connection closed by peer.")]
+         [(and (exact-integer? n) (> n 0))
+          (bytes->list (subbytes buffer 0 n))]
+         [else (loop)])]
+      [else (loop)])))
 
 (define (make-frame-reader in)
   (define buffer-box (box #f)) ; pending bytes or #f
-  (lambda (cancel)
+  (lambda (cancel [poll-seconds 0.02])
     (let loop ()
       (define pending (unbox buffer-box))
       (define decode-input (or pending '()))
@@ -178,7 +192,7 @@
         [(> (length decode-input) (* 16 1024))
          (doip-error "DoIP receive buffer exhausted.")]
         [else
-         (define chunk (read-chunk! in))
+         (define chunk (read-chunk! in cancel poll-seconds))
          (set-box! buffer-box (append decode-input chunk))
          (loop)]))))
 
@@ -265,12 +279,12 @@
                  (doip-client-tester-address c) (doip-client-ecu-address c) request)
                 cancel))
 
-(define (doip-client-receive-response! c #:cancel [cancel #f])
+(define (doip-client-receive-response! c #:cancel [cancel #f] #:poll-seconds [poll-seconds 0.02])
   (unless (unbox (doip-client-connected-box c))
     (doip-error "DoIP client is not connected."))
   (define out (unbox (doip-client-out-box c)))
   (let loop ()
-    (define frame ((unbox (doip-client-reader-box c)) cancel))
+    (define frame ((unbox (doip-client-reader-box c)) cancel poll-seconds))
     (cond
       [(= (doip-frame-type frame) pt-diagnostic-message)
        (if (and (doip-diagnostic-target frame)
@@ -687,7 +701,7 @@
        (lambda (client)
          (uds-send (make-uds-client
                     (lambda (req cancel) (doip-client-send-request! client req #:cancel cancel))
-                    (lambda (cancel poll) (doip-client-receive-response! client #:cancel cancel)))
+                    (lambda (cancel poll) (doip-client-receive-response! client #:cancel cancel #:poll-seconds poll)))
                    request
                    #:timing (uds-timing p2-ms p2-star-ms)))
        #:replay-safe? (doip-replay-safe-request? request)))
@@ -717,7 +731,7 @@
           (lambda (client) (doip-client-send-request! client req #:cancel cancel))))
        (lambda (cancel poll)
          (define client (unbox (doip-uds-channel-client-box c)))
-         (doip-client-receive-response! client #:cancel cancel))))
+         (doip-client-receive-response! client #:cancel cancel #:poll-seconds poll))))
     (flash-execute (make-flash-engine uds (make-key-derivers)
                                     #:revive-link
                                     (lambda (e) (doip-channel-revive! c e))
@@ -792,6 +806,40 @@
     (for ([req (in-list '((#x22) (#x22 #xFD) (#x31 1 #xFF 0)
                           (#x34 0) (#x36 1 0) (#x11 1) (#x27 1)))])
       (check-false (doip-replay-safe-request? req))))
+  (test-case "frame reader cooperatively cancels while a TCP frame is incomplete"
+    (define-values (in out) (make-pipe))
+    (define frame-bytes (list->bytes (doip-frame->bytes (doip-frame #x0001 '()))))
+    ;; Leave a valid but incomplete header in the stream so the reader has
+    ;; already consumed data when cancellation arrives.
+    (write-bytes (subbytes frame-bytes 0 4) out)
+    (flush-output out)
+    (define reader (make-frame-reader in))
+    (define cancel (make-cancel-token))
+    (define result (box 'pending))
+    (define finished (make-semaphore 0))
+    (define worker
+      (thread
+       (lambda ()
+         (with-handlers ([exn:flashpilot:cancelled?
+                          (lambda (_) (set-box! result 'cancelled))]
+                         [exn:fail?
+                          (lambda (e) (set-box! result (exn-message e)))])
+           (reader cancel 0.01)
+           (set-box! result 'unexpected-frame))
+         (semaphore-post finished))))
+    (dynamic-wind
+      (lambda () (void))
+      (lambda ()
+        (sleep 0.05)
+        (cancel-token! cancel)
+        (check-not-false (sync/timeout 1 finished)
+                         "cancel must wake a pending DoIP frame read")
+        (check-equal? (unbox result) 'cancelled))
+      (lambda ()
+        (cancel-token! cancel)
+        (close-output-port out)
+        (close-input-port in)
+        (unless (sync/timeout 0 finished) (kill-thread worker)))))
   (test-case "disconnect closes ports even before activation succeeds"
     (define c (make-doip-client #x0E00 #x0E10))
     (define in (open-input-bytes #""))
