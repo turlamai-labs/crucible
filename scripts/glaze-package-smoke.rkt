@@ -146,7 +146,7 @@
      (define plan (build-path user-plans "plan.sim.json"))
      (define invalid-plan (string->path (string-append (path->string plan) ".invalid")))
      (call-with-output-file invalid-plan #:exists 'truncate/replace
-       (lambda (out) (display "{\"segments\":\"not-an-array\"}" out)))
+       (lambda (out) (display "[]" out)))
      (define interaction (build-path evidence (string-append platform "-interaction")))
      (when (directory-exists? interaction) (delete-directory/files interaction))
      (make-directory* interaction)
