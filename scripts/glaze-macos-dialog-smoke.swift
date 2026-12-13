@@ -115,13 +115,32 @@ do {
         }
         return fields.count == 1 ? fields[0] : nil
     }
-    // AXFocusedUIElement can be a field-editor proxy, not the text
-    // field itself. Use the supported AXValue setter and exact readback.
-    _ = AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-    guard AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString,
-                                      "native-evidence.json" as CFString) == .success else {
-        throw Failure.message("Unable to set filename")
+    // Focus the actual Save As field, then exercise its native keyboard
+    // editing path. AXValue readback alone may not commit AppKit's field
+    // editor on arm64, even though it changes the accessibility value.
+    guard AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString,
+                                      kCFBooleanTrue) == .success else {
+        throw Failure.message("Unable to focus Save As field")
     }
+    func key(_ code: CGKeyCode, down: Bool, flags: CGEventFlags = [], text: String? = nil) throws {
+        guard let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down) else {
+            throw Failure.message("Cannot construct native keyboard event")
+        }
+        event.flags = flags
+        if let text = text {
+            let units = Array(text.utf16)
+            units.withUnsafeBufferPointer { buffer in
+                if let address = buffer.baseAddress {
+                    event.keyboardSetUnicodeString(stringLength: buffer.count, unicodeString: address)
+                }
+            }
+        }
+        event.postToPid(pid)
+    }
+    try key(0, down: true, flags: .maskCommand)
+    try key(0, down: false, flags: .maskCommand)
+    try key(0, down: true, text: "native-evidence.json")
+    try key(0, down: false, text: "native-evidence.json")
     _ = try wait("filename readback") {
         string(field, kAXValueAttribute) == "native-evidence.json" ? true : nil
     }
@@ -130,24 +149,9 @@ do {
               attr(button, kAXEnabledAttribute) as? Bool == true else { return nil as AXUIElement? }
         return button
     }
-    // An AXPress acknowledged on arm64 previously left the panel open.
-    // Use a single physical pointer click at the AX-derived button center.
-    // Confirm the exact app PID, current panel title and enclosing bounds.
-    func bounds(_ e: AXUIElement) -> CGRect? {
-        guard let p = attr(e, kAXPositionAttribute), CFGetTypeID(p) == AXValueGetTypeID(),
-              let s = attr(e, kAXSizeAttribute), CFGetTypeID(s) == AXValueGetTypeID() else { return nil }
-        var point = CGPoint.zero
-        var size = CGSize.zero
-        guard AXValueGetValue(unsafeBitCast(p, to: AXValue.self), .cgPoint, &point),
-              AXValueGetValue(unsafeBitCast(s, to: AXValue.self), .cgSize, &size),
-              size.width > 0, size.height > 0 else { return nil }
-        return CGRect(origin: point, size: size)
-    }
     var owner: pid_t = 0
     guard AXUIElementGetPid(saveButton, &owner) == .success, owner == pid,
           string(save, kAXTitleAttribute) == title,
-          let panelRect = bounds(save), let buttonRect = bounds(saveButton),
-          panelRect.contains(buttonRect),
           let running = NSRunningApplication(processIdentifier: pid) else {
         throw Failure.message("Cannot safely locate native Save button")
     }
@@ -155,24 +159,14 @@ do {
     let frontmostStatus = AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString,
                                                         kCFBooleanTrue)
     print("Save activation accepted=\(activationAccepted) AXFrontmost status=\(frontmostStatus.rawValue)")
-    // NSRunningApplication.isActive is not a reliable completion signal on
-    // hosted macOS runners (the modal panel can be AX-visible while another
-    // runner process owns activation). Require the exact target AX app to
-    // report frontmost instead; the actual click remains PID-scoped.
     _ = try wait("frontmost save application") {
         (attr(app, kAXFrontmostAttribute) as? Bool) == true ? true : nil
     }
-    let point = CGPoint(x: buttonRect.midX, y: buttonRect.midY)
-    guard let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown,
-                            mouseCursorPosition: point, mouseButton: .left),
-          let up = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp,
-                          mouseCursorPosition: point, mouseButton: .left) else {
-        throw Failure.message("Cannot construct Save click")
-    }
-    // Post only to the verified child, never click another application.
-    down.postToPid(pid)
-    up.postToPid(pid)
-    print("Issued one native Save button click")
+    // Return is delivered to the exact child process with the filename field
+    // focused; the native panel's default Save action performs the commit.
+    try key(36, down: true)
+    try key(36, down: false)
+    print("Issued one native Return action in Save As field")
     try phase("complete")
     print("Native macOS cancel/save completed")
 } catch {
