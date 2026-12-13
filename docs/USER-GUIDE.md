@@ -27,6 +27,19 @@ Portable CLI archive entry points depend on the release: the historical **v0.1.0
 3. In the Glaze preview, open **Plans**, select a bundled simulator plan or choose a local JSON plan, then run **Verify without ECU contact**. Review the findings and read-only evidence snapshot. The native file/save dialogs and full desktop workflow are still being qualified; desktop flashing is disabled. Use the operator-controlled CLI to run the built-in simulator and obtain an audited flash report. Real-target programming remains a separate, explicitly controlled CLI operation.
 4. Before hardware use, match the exact adapter/firmware/ECU to a recorded qualification and establish recovery and power-loss procedures.
 
+## Glaze desktop preview
+
+The development preview has three available views:
+
+- **Bench** — refresh simulator status, run the simulator readiness check and read simulated DTCs. The preview does not probe a physical adapter.
+- **Plans** — choose one of the bundled simulator fixtures, use **Choose plan…** for a local JSON FlashPlan, or enter a local path in the advanced field. **Verify without ECU contact** checks the plan and referenced files; it does not send UDS requests.
+- **Evidence** — inspect the latest verification snapshot. **Export verification evidence…** opens the native save dialog; the saved record is a verification snapshot, not a flash-run report.
+
+Keyboard shortcuts: `1` Bench, `2` Plans, `4` Evidence, `o` Choose plan, `v` Verify, `e` Export, `Esc` Back. Cancelling the native picker leaves the current selection unchanged.
+
+The native Open/Save dialogs and complete packaged workflow are still under cross-platform qualification. Until that gate passes, use the CLI for plan verification and evidence export. The desktop **Flash** view is intentionally disabled; real ECU programming remains an operator-controlled CLI operation with the documented target and recovery checks.
+
+
 ## Diagnostic CLI: `udid` and `request`
 
 The CLI exposes two read/diagnostic operations for scripts and agents. In a source checkout, use the built-in simulated ECU by leaving `--transport` unset:
