@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Actual packaged Glaze window interactions, via Linux AT-SPI only.
+"""Actual packaged Glaze window interactions, via Linux AT-SPI and native X11 input.
 
 No direct API requests or injected JavaScript. This exercises the current
-bench/verify development page, not the future complete desktop workflow.
+bench/verify/evidence workflow, not real ECU flashing.
 """
 import argparse
 import json
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -88,6 +89,51 @@ def snapshot(frame):
     return [{"role": role(n), "name": name(n), "text": text(n)} for n in walk(frame)]
 
 
+def native_dialog(title):
+    # This driver runs on a dedicated Xvfb display. Zenity is a child
+    # process rather than a window belonging to the packaged WebView.
+    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--name",
+                             "^" + title + "$"], capture_output=True, text=True, timeout=5)
+    ids = result.stdout.split()
+    return ids[0] if len(ids) == 1 else None
+
+
+def dialog_key(window_id, title, *keys):
+    if native_dialog(title) != window_id:
+        raise AssertionError("native dialog identity changed: " + title)
+    subprocess.run(["xdotool", "windowfocus", "--sync", window_id], check=True, timeout=5)
+    focus = subprocess.check_output(["xdotool", "getwindowfocus"], text=True, timeout=5).strip()
+    if focus != window_id or native_dialog(title) != window_id:
+        raise AssertionError("native dialog lost focus: " + title)
+    subprocess.run(["xdotool", "key", "--clearmodifiers", *keys], check=True, timeout=5)
+
+
+def choose_dialog_path(window_id, title, path):
+    dialog_key(window_id, title, "ctrl+l", "ctrl+a")
+    if native_dialog(title) != window_id:
+        raise AssertionError("native dialog changed before path input")
+    subprocess.run(["xdotool", "type", "--clearmodifiers", "--", str(path)],
+                   check=True, timeout=10)
+    dialog_key(window_id, title, "Return")
+
+
+def displayed_verification(frame):
+    # Compare the actual rendered JSON through AT-SPI. Do not query the
+    # backend or reconstruct its result from the input fixture.
+    for node in walk(frame):
+        for value in (text(node), name(node)):
+            if not value.strip().startswith("{"):
+                continue
+            try:
+                result = json.loads(value)
+            except (TypeError, ValueError):
+                continue
+            if (isinstance(result, dict) and result.get("verificationId")
+                    and result.get("ok") is True and result.get("fingerprint")):
+                return result
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
@@ -107,26 +153,27 @@ def main():
         check("Refresh status", "FlashPilot sim-ecu", "Ready · simulator", "Simulator status refreshed.")
         check("Validate bench", "transport.alive", '"passed": true')
         check("Read simulated DTCs", '"dtcs":', '"ok": true')
-        # Exercise the documented keyboard navigation rather than depend on
-        # WebKitGTK's AT-SPI action dispatch for this focus-changing button.
-        nav = button(frame, "Plans")
-        if not nav.queryComponent().grabFocus():
-            raise AssertionError("could not focus Plans navigation")
-        wait_for("focused Plans navigation",
-                 lambda: nav.getState().contains(pyatspi.STATE_FOCUSED))
-        subprocess.run(["xdotool", "key", "--clearmodifiers", "Return"],
-                       check=True, timeout=5)
-        # WebKitGTK exposes the list's accessible name rather than the
-        # decorative heading. Verify the new view and its actual fixture.
-        def plans_ready():
-            nodes = list(walk(frame))
-            return (any(role(n) == "heading" and name(n) == "Plans" for n in nodes)
-                    and any(name(n) == "Bundled simulator plans" for n in nodes)
-                    and any(role(n) == "toggle button" and name(n).startswith("plan.sim.json")
-                            for n in nodes))
-        wait_for("Plans result", plans_ready)
-        trace.append({"action": "Plans", "input": "native keyboard Return",
-                      "assertions": ["Plans heading", "Bundled simulator plans", "plan.sim.json toggle"]})
+        # Exercise the documented keyboard navigation. WebKitGTK exposes
+        # the list's accessible name rather than its decorative heading.
+        def go_to_plans():
+            nav = button(frame, "Plans")
+            if not nav.queryComponent().grabFocus():
+                raise AssertionError("could not focus Plans navigation")
+            wait_for("focused Plans navigation",
+                     lambda: nav.getState().contains(pyatspi.STATE_FOCUSED))
+            subprocess.run(["xdotool", "key", "--clearmodifiers", "Return"],
+                           check=True, timeout=5)
+            def plans_ready():
+                nodes = list(walk(frame))
+                return (any(role(n) == "heading" and name(n) == "Plans" for n in nodes)
+                        and any(name(n) == "Bundled simulator plans" for n in nodes)
+                        and any(role(n) == "toggle button" and name(n).startswith("plan.sim.json")
+                                for n in nodes))
+            wait_for("Plans result", plans_ready)
+            trace.append({"action": "Plans", "input": "native keyboard Return",
+                          "assertions": ["Plans heading", "Bundled simulator plans", "plan.sim.json toggle"]})
+
+        go_to_plans()
         check("Verify without ECU contact", "passed", "Fingerprint:")
         field = wait_for("local plan path field", lambda: next(
             (n for n in walk(frame) if name(n) == "Local plan path"
@@ -151,14 +198,76 @@ def main():
         enter_path(args.plan)
         check("Verify without ECU contact", "passed", "Fingerprint:")
         check("Evidence", '"verificationId":', '"ok": true')
+        before = wait_for("displayed verification JSON", lambda: displayed_verification(frame))
+        go_to_plans()
+
+        def read_path_field():
+            return next((text(n) for n in walk(frame) if name(n) == "Local plan path"
+                         and role(n) in ("text", "entry")), None)
+
+        before_path = wait_for("retained local plan path", read_path_field)
+        if Path(before_path).resolve() != Path(args.plan).resolve():
+            raise AssertionError("local path not retained on returning to Plans")
+
+        open_title = "Choose a FlashPilot plan"
+        press(frame, "Choose plan")
+        opened = wait_for("unique native open dialog", lambda: native_dialog(open_title))
+        dialog_key(opened, open_title, "Escape")
+        wait_for("native picker cancellation", lambda: visible(
+            frame, "Plan selection cancelled; the current selection is unchanged."))
+        if read_path_field() != before_path:
+            raise AssertionError("picker cancellation changed selection")
+        trace.append({"action": "Choose plan / cancel",
+                      "assertions": ["native cancel", "unchanged selected path"]})
+
+        chosen = Path(args.plan).resolve().with_name("chosen-plan.json")
+        if chosen.exists():
+            raise AssertionError("expected a fresh chosen plan")
+        shutil.copyfile(args.plan, chosen)
+        press(frame, "Choose plan")
+        opened = wait_for("unique native open dialog", lambda: native_dialog(open_title))
+        choose_dialog_path(opened, open_title, chosen)
+        wait_for("native selected path readback", lambda: read_path_field() == str(chosen))
+        wait_for("new selection invalidates verification", lambda: visible(frame, "No plan verified yet."))
+        trace.append({"action": "Choose plan / open",
+                      "assertions": ["exact selected path", "previous verification cleared"]})
+
+        check("Verify without ECU contact", "passed", "Fingerprint:")
+        check("Evidence", '"verificationId":', '"ok": true')
+        displayed = wait_for("new displayed verification JSON", lambda: displayed_verification(frame))
+        if (displayed["verificationId"] == before["verificationId"]
+                or Path(displayed["file"]).resolve() != chosen):
+            raise AssertionError("verification did not bind to the newly selected plan")
+        (args.output / "displayed-verification.json").write_text(
+            json.dumps(displayed, ensure_ascii=False, indent=2), encoding="utf-8")
+        target = (args.output / "packaged-verification.json").resolve()
+        if target.exists():
+            raise AssertionError("expected fresh export destination")
+        save_title = "Export verification evidence"
+        press(frame, "Export verification evidence")
+        saved = wait_for("unique native save dialog", lambda: native_dialog(save_title))
+        dialog_key(saved, save_title, "Escape")
+        wait_for("native export cancellation", lambda: visible(frame, "Export cancelled. No file was written."))
+        if target.exists():
+            raise AssertionError("cancelled export created evidence")
+        trace.append({"action": "Export verification evidence / cancel",
+                      "assertions": ["native cancel", "no output file"]})
+
+        press(frame, "Export verification evidence")
+        saved = wait_for("unique native save dialog", lambda: native_dialog(save_title))
+        choose_dialog_path(saved, save_title, target)
+        wait_for("native evidence saved", lambda: visible(frame, "Verification evidence exported."))
+        wait_for("actual evidence file", target.is_file)
+        trace.append({"action": "Export verification evidence / save",
+                      "assertions": ["native save", "exact selected output file"]})
     except Exception:
         if frame is not None:
             print("AT-SPI failure snapshot:", json.dumps(snapshot(frame), ensure_ascii=False), flush=True)
         raise
     finally:
         (args.output / "interaction-trace.json").write_text(
-            json.dumps({"platform": "linux", "scope": "packaged bench, plan verification and evidence views",
-                        "completed": len(trace) == 9, "actions": trace}, indent=2),
+            json.dumps({"platform": "linux", "scope": "packaged bench, plan verification and native open/save journey",
+                        "completed": len(trace) == 16, "actions": trace}, indent=2),
             encoding="utf-8"
         )
         if frame is not None:

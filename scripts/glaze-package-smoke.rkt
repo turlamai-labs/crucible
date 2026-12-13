@@ -208,12 +208,12 @@
              (lambda ()
                (stop-native! child))))))
      (define trace (call-with-input-file (build-path interaction "interaction-trace.json") read-json))
-     (define expected-actions (if (equal? platform "windows") 16 9))
+     (define expected-actions (if (member platform '("windows" "linux")) 16 9))
      (unless (and (eq? #t (hash-ref trace 'completed #f))
                   (= expected-actions (length (hash-ref trace 'actions '()))))
        (error 'package-smoke "incomplete native interaction trace"))
-     (when (equal? platform "windows")
-       ;; The driver's displayed JSON is obtained through UI Automation.
+     (when (member platform '("windows" "linux"))
+       ;; The driver's displayed JSON is obtained through native accessibility.
        ;; Compare all domain fields, not just a fingerprint or success flag.
        (define displayed
          (call-with-input-file (build-path interaction "displayed-verification.json") read-json))
