@@ -77,7 +77,7 @@
         <nav class="nav" aria-label="Primary navigation">
           <button class="item active" type="button" data-view="bench" aria-label="Bench" aria-current="page"><span class="kb">1</span>Bench</button>
           <button class="item" type="button" data-view="plans" aria-label="Plans"><span class="kb">2</span>Plans</button>
-          <button class="item disabled" type="button" aria-disabled="true" title="Desktop flashing is not enabled in this preview"><span class="kb">3</span>Flash</button>
+          <button class="item disabled" type="button" disabled aria-disabled="true" aria-label="Flash unavailable" title="Desktop flashing is not enabled in this preview"><span class="kb">3</span>Flash</button>
           <button class="item" type="button" data-view="evidence" aria-label="Evidence"><span class="kb">4</span>Evidence</button>
         </nav>
         <div class="navlock">Flashing from the desktop preview is not enabled. Verification is offline and never contacts an ECU.</div>
@@ -92,10 +92,10 @@
         <div class="head">
           <div>
             <h1 id="page-title">Bench</h1>
-            <div class="sub" id="page-subtitle">Simulator readiness and diagnostics — no physical ECU is connected.</div>
+            <div class="sub" id="page-subtitle">Simulator readiness and diagnostics — this preview never contacts a physical ECU.</div>
           </div>
           <div class="sp"></div>
-          <span class="badge ci">CI-SIMULATED</span>
+          <span class="badge ci">SIMULATOR ONLY</span>
         </div>
         <div class="view">
           <section class="page" id="bench-view" aria-labelledby="page-title">
@@ -137,7 +137,7 @@
                   <div class="path-row">
                     <input id="plan-path" type="text" autocomplete="off" spellcheck="false" aria-describedby="path-help" aria-label="Local plan path" placeholder="Absolute path to plan JSON">
                   </div>
-                  <div class="field-help" id="path-help">Plan files are resolved relative to their own directory. Use a bundled simulator plan for a first verification.</div>
+                  <div class="field-help" id="path-help">JSON FlashPlan only; ODX/PDX import remains CLI-only. Referenced segments resolve relative to the plan file.</div>
                 </div>
               </div>
               <div class="detail">
@@ -164,7 +164,7 @@
               <div id="evidence-empty" class="empty" style="margin-top:12px">No verification evidence available. Verify a plan first.</div>
               <pre class="readout" id="evidence-json" hidden></pre>
               <div class="action-row">
-                <button class="btn" id="export-evidence" type="button" disabled>Export verification evidence… <kbd>e</kbd></button>
+                <button class="btn" id="export-evidence" type="button" aria-label="Export verification evidence" disabled>Export verification evidence… <kbd>e</kbd></button>
                 <span class="muted-note" id="export-status" role="status" aria-live="polite"></span>
               </div>
             </div>
