@@ -66,9 +66,9 @@
 ;; Identity
 ;; ----------------------------------------------------------------------------
 
-;; Product version, a literal like app/backend.rkt's bench-status and
-;; racket/info.rkt; scripts/check-release-version.sh pins all of them (and
-;; the CHANGELOG, rivet.rktd and VERSION) to one release version.
+;; Product version shared with app/domain.rkt and racket/info.rkt.
+;; scripts/check-release-version.sh checks these literals against
+;; CHANGELOG.md and VERSION.
 (define cli-version "0.2.0")
 
 ;; ----------------------------------------------------------------------------

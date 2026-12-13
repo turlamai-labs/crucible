@@ -2,7 +2,7 @@
 
 **English** · [简体中文](USER-GUIDE.zh-CN.md)
 
-Validate declarative ECU flash plans with a deterministic engine, CLI/MCP and native desktop hosts.
+Validate declarative ECU flash plans with a deterministic engine, CLI/MCP and the Glaze desktop preview.
 
 MCP flashing is simulator-only until target-bound authorization exists. Real DoIP raw requests are restricted to ReadDataByIdentifier (0x22); use the operator-controlled CLI for real ECU programming.
 
@@ -24,7 +24,7 @@ Portable CLI archive entry points depend on the release: the historical **v0.1.0
 
 1. Read the manual and choose a supplied simulator/example plan.
 2. Validate the plan and inspect deterministic output, failure status and logs without touching physical equipment.
-3. Optional, still hardware-free: the desktop hosts carry a Flash button — flashing against the built-in simulated bench ECU returns the audited workflow as evidence.
+3. Run the built-in simulator through the CLI to obtain an audited flash report. The Glaze desktop workflow is still being qualified; do not treat the preview as a real-target programming cockpit.
 4. Before hardware use, match the exact adapter/firmware/ECU to a recorded qualification and establish recovery and power-loss procedures.
 
 ## Diagnostic CLI: `udid` and `request`

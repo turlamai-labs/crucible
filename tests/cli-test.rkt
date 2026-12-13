@@ -5,8 +5,8 @@
 ;; The test spawns the real CLI as a subprocess (the same file CI compiles),
 ;; so it pins the argv contract, not an in-process function. The expected
 ;; version is read from VERSION — the same truth source
-;; scripts/check-release-version.sh enforces across CHANGELOG, rivet.rktd,
-;; racket/info.rkt, app/backend.rkt and app/cli.rkt.
+;; scripts/check-release-version.sh enforces across CHANGELOG.md,
+;; racket/info.rkt, app/domain.rkt and app/cli.rkt.
 
 (require json
          racket/file

@@ -40,11 +40,6 @@ grep -q "^## \[${version}\]" CHANGELOG.md \
 [[ -f RELEASE-BUILD ]] || fail "RELEASE-BUILD file is missing"
 build="$(tr -d '[:space:]' < RELEASE-BUILD)"
 [[ "$build" =~ ^[1-9][0-9]*$ ]] || fail "RELEASE-BUILD must be a positive integer"
-# Transitional compatibility gate: remove this block with the old desktop config.
-if [[ -f rivet.rktd ]]; then
-  grep -q "(version . \"${version}\")" rivet.rktd || fail "legacy desktop version differs from VERSION"
-  grep -Eq "\\(build \\. ${build}\\)" rivet.rktd || fail "legacy desktop build differs from RELEASE-BUILD"
-fi
 grep -q "(define version \"${version}\")" racket/info.rkt \
   || fail "racket/info.rkt version is not ${version}"
 grep -q "'version \"${version}\"" app/domain.rkt \

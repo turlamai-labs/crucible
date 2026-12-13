@@ -2,10 +2,5 @@ compiled/
 *.zo
 *.so
 dist/
-.rivet/
+.glaze/
 .build/
-windows/RivetHost/x64/
-windows/RivetHost/ARM64/
-windows/obj/
-windows/packages/
-windows/Generated Files/

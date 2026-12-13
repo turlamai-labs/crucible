@@ -25,7 +25,10 @@
 (provide current-domain-event-sink current-fixtures-directory domain:bench-status
          domain:bench-validate
          domain:verify-plan
+         domain:fixture-catalog
+         domain:verify-fixture
          domain:flash-plan
+         domain:flash-plan-explicit
          domain:flash-plan-remote
          domain:dtc-read)
 
@@ -53,6 +56,46 @@
     (define dir ((current-fixtures-directory)))
     (and (path-string? dir) (directory-exists? dir)
          (path->string (if (path? dir) dir (string->path dir))))))
+
+;; Only named, product-shipped fixtures appear in the catalog. Do not
+;; enumerate a user directory or turn an arbitrary identifier into a path.
+;; The negative fixture is deliberately broken, for verification training.
+(define fixture-specs
+  (list (list "sim-can" "plan.sim.json" "CAN simulator" "valid")
+        (list "sim-can-fd" "plan.sim-fd.json" "CAN FD simulator" "valid")
+        (list "sim-missing-image" "plan.sim-missing-image.json"
+              "Missing image (negative example)" "segment-unavailable")))
+
+(define (fixture-file dir spec)
+  (and dir
+       (let ([p (build-path dir (cadr spec))])
+         (and (not (link-exists? p))
+              (file-exists? p)
+              (path->string (path->complete-path p))))))
+
+(define (domain:fixture-catalog)
+  (define dir (bundled-fixtures-dir))
+  (jsexpr->string
+   (hasheq 'ok #t 'mode "simulator"
+           'fixtures
+           (for/list ([spec (in-list fixture-specs)])
+             (hasheq 'id (car spec) 'file (cadr spec)
+                     'label (caddr spec) 'expected (cadddr spec)
+                     'available (and (fixture-file dir spec) #t))))))
+
+(define (domain:verify-fixture id)
+  (define spec (assoc id fixture-specs))
+  (define path (and spec (fixture-file (bundled-fixtures-dir) spec)))
+  (cond
+    [path
+     (jsexpr->string
+      (hash-set (string->jsexpr (domain:verify-plan path)) 'fixtureId id))]
+    [else
+     (jsexpr->string
+      (hasheq 'ok #f 'fixtureId id 'file 'null 'findings '()
+              'error (hasheq 'kind (if spec "fixture-unavailable" "fixture-unknown")
+                             'message (if spec "Bundled fixture is unavailable."
+                                          "Unknown bundled fixture identifier."))))]))
 
 (define (domain:bench-status)
   (jsexpr->string
@@ -167,23 +210,27 @@
     (jsexpr->string (verify-plan-result planPath))))
 
 ;; DTC read against the attached ECU.
-;; Runs the plan against the simulated bench ECU — the native-host flash
-;; execution surface. The engine's audited steps come back verbatim;
-;; every failure is a bounded JSON, never a dead screen. Plan paths that
-;; do not resolve on disk fall back to the bundled fixtures (packaged
-;; apps ship examples/ inside the bundle).
+;; The desktop simulator accepts the exact selected plan and only built-in
+;; providers. No external command or real ECU operation is permitted here.
+(define (require-isolated-simulator! plan)
+  (define guard (uds-flash-plan-power-guard plan))
+  (when (and guard
+             (not (eq? 'sim (power-provider-kind (flash-power-guard-provider guard)))))
+    (verify-abort "simulator-provider-denied"
+                  "simulator-provider-denied: external power provider is not allowed in the isolated simulator."))
+  (define deriver (uds-flash-plan-key-deriver plan))
+  (when (and (uds-flash-plan-security-level plan)
+             (not (and (string? deriver)
+                       (or (hash-has-key? (key-derivers-builtin) deriver)
+                           (regexp-match? #px"^constant:(?:[0-9a-fA-F]{2})+$" deriver)))))
+    (verify-abort "simulator-provider-denied"
+                  "simulator-provider-denied: only built-in or inline constant key derivers are allowed in the isolated simulator.")))
+
 (define (flash-plan-result plan-path)
-  (define resolved
-    (if (or (absolute-path? plan-path) (file-exists? plan-path))
-        plan-path
-        (let ([bundled (and (bundled-fixtures-dir)
-                            (build-path (bundled-fixtures-dir)
-                                        (last (explode-path (simplify-path plan-path)))))])
-          (if (and bundled (file-exists? bundled))
-              (path->string bundled)
-              plan-path))))
+  (define resolved plan-path)
   (define-values (hardening plan*) (load-plan resolved))
   (require-plan-preflight! hardening plan*)
+  (require-isolated-simulator! plan*)
   ;; Stream the audited workflow to the hosts as it happens; the final
   ;; result still arrives through the RPC completion.
   (define result
@@ -244,6 +291,9 @@
           (jsexpr->string
            (report-error-shape planPath (exn-message e))))])
     (flash-plan-result planPath)))
+
+;; Descriptive alias for the sole exact-selection policy.
+(define domain:flash-plan-explicit domain:flash-plan)
 
 ;; Runs the plan over DoIP against a configured target — the real-target
 ;; path that mirrors the CLI (--transport doip --host H --reconnect N).

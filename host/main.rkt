@@ -11,6 +11,8 @@
          racket/runtime-path
          json
          "verify.rkt"
+         "verification-export.rkt"
+         "../app/verification-session.rkt"
          "../app/domain.rkt")
 
 ;; Keep the resource directory private: glaze's generated packaging
@@ -51,6 +53,15 @@
   (define result (unbox reply))
   (if (domain-failure? result) (raise (domain-failure-exception result)) result))
 
+;; Verification results are retained by the host, not reconstructed from
+;; caller-supplied JSON. The save route accepts only a verification ID;
+;; destination selection remains exclusively in the native dialog.
+(define evidence-session (make-verification-session save-displayed-verification!))
+(define (verify-with-evidence operation . args)
+  (jsexpr->string (apply session-verify! evidence-session operation args)))
+(define (save-evidence id)
+  (session-save! evidence-session id))
+
 (define-api-routes api
   [(GET "api/health" #:returns GValue)
    (health)
@@ -64,13 +75,22 @@
   [(POST "api/bench/dtc-read" #:returns GValue)
    (dtcRead)
    (call-domain domain:dtc-read)]
+  [(POST "api/fixtures/catalog" #:returns GValue)
+   (fixtureCatalog)
+   (call-domain domain:fixture-catalog)]
+  [(POST "api/fixtures/verify" #:returns GValue)
+   (verifyFixture [fixtureId GString])
+   (call-domain verify-with-evidence domain:verify-fixture fixtureId)]
   [(POST "api/plan/verify" #:returns GValue)
    (verifyPlan [planPath GString])
-   (call-domain domain:verify-plan planPath)]
+   (call-domain verify-with-evidence domain:verify-plan planPath)]
+  [(POST "api/evidence/save-verification" #:returns GValue)
+   (saveVerification [verificationId GString])
+   (save-evidence verificationId)]
   ;; Explicit simulation only: no transport or target argument is accepted.
   [(POST "api/simulator/execute" #:returns GValue)
    (executeSimulator [planPath GString])
-   (call-domain domain:flash-plan planPath)])
+   (call-domain domain:flash-plan-explicit planPath)])
 
 (define-runtime-path public-dir "web")
 (define-runtime-path examples-dir "../examples")
@@ -99,6 +119,13 @@
 
 (module+ test
   (require rackunit)
+  (check-equal? (hash-ref (save-evidence "1") 'status) "no-verification")
+  (define first-verification (call-domain verify-with-evidence domain:verify-fixture "sim-can"))
+  (check-true (hash-ref first-verification 'ok))
+  (define later-verification (call-domain verify-with-evidence domain:verify-fixture "unknown"))
+  (check-false (hash-ref later-verification 'ok))
+  (check-not-equal? (hash-ref first-verification 'verificationId) (hash-ref later-verification 'verificationId))
+  (check-equal? (hash-ref (save-evidence (hash-ref first-verification 'verificationId)) 'status) "verification-stale")
   ;; Reproduce the HTTP lifecycle without opening a native window: the
   ;; first caller and all resources owned by its custodian are destroyed.
   ;; The application-owned simulator must still answer the next request.
@@ -111,7 +138,7 @@
   (define second-request (make-custodian))
   (define report
     (parameterize ([current-custodian second-request])
-      (call-domain domain:flash-plan
+      (call-domain domain:flash-plan-explicit
                    (path->string (build-path examples-dir "plan.sim.json")))))
   (custodian-shutdown-all second-request)
   (check-true (hash-ref report 'ok))

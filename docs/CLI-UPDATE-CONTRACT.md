@@ -2,9 +2,12 @@
 
 FlashPilot is distributed as standalone ZIP archives for Windows,
 macOS and Linux. The GUI debug cockpit is not a published desktop
-application. **Updates remain manual for installed CLIs**: every release
-now publishes an Ed25519-signed feed (`update-manifest.json` as a release
-asset), but existing published CLI versions do not embed the official trust root. The candidate source adds explicit local-manifest commands; no automatic checks or installations.
+application. **Updates remain manual for installed CLIs**. The candidate
+release workflow is configured to publish an Ed25519-signed feed
+(`update-manifest.json`), but actual publication and installed-client
+qualification remain outstanding. Existing published CLI versions do not
+embed the official trust root. The source adds explicit local-manifest
+commands; no automatic checks or installations.
 
 ## Phase 1: offline trust policy
 

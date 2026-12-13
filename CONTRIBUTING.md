@@ -33,15 +33,8 @@ agree your contribution is licensed under AGPL-3.0.
    on ordinary commands; the offline preview policy in
    `app/update-policy.rkt` must keep trusting only an installed CLI's
    embedded key and pinned key id.
-5. **Rivet is pinned, hosts are per-platform.** Rivet is consumed at a
-   fixed commit — never drift to tag/main; a pin bump updates CI,
-   acceptance and [AGENTS.md](AGENTS.md) together and goes through
-   three-platform packaging. Desktop hosts live in platform legs and
-   must be built and driven by `raco rivet acceptance` — Racket/CLI
-   tests do not substitute for GUI delivery proof.
-6. **`rivet-acceptance.rktd` is the executable definition of done.** Do
-   not delete requirements, weaken assertions, or reuse old evidence to
-   turn a result green.
+5. **Glaze is the sole desktop carrier.** Pin dependencies to exact commits and update CI, acceptance and [AGENTS.md](AGENTS.md) together. Desktop packages must pass native interaction, not just Racket/CLI tests.
+6. **Product Acceptance is a release gate.** Retain the original workflow and safety requirements; a deleted legacy test is not proof of replacement parity. The macOS native interaction and complete plan-to-evidence journey are outstanding until actually verified.
 7. **Tests pin contracts.** If you change behavior a test covers,
    change the test in the same commit and say why. Negative tests are
    part of the contract (forged signatures, wrong key ids, hostile
@@ -50,7 +43,7 @@ agree your contribution is licensed under AGPL-3.0.
 ## Before you push
 
 ```bash
-bash scripts/check-release-version.sh          # VERSION == CHANGELOG == rivet.rktd == info.rkt == backend == CLI
+bash scripts/check-release-version.sh          # VERSION == CHANGELOG == info.rkt == domain == CLI
 raco test racket/flashpilot                    # engine contract tests
 raco test tests/cli-test.rkt                   # CLI identity contract (--version, exit codes)
 raco test tests/update-policy-test.rkt         # offline signed-update trust tests
@@ -62,9 +55,7 @@ racket app/cli.rkt flash examples/plan.sim.json
 
 These mirror the CI `test` job (which additionally compiles the entry
 points with `raco make`, exercises CAN FD and LIN simulated plans, and
-smokes the MCP server). Desktop hosts compile in their own CI jobs —
-if you touch `macos-host/`, `windows/` or `linux/`, say whether you
-were able to build locally.
+smokes the MCP server). Glaze desktop packaging runs in Product Acceptance. If you touch the host, record the actual native interaction evidence and any remaining gaps.
 
 ## Reporting issues
 

@@ -21,14 +21,13 @@
 
 This is a **non-commercial development product**. The previous 2026-10 authorization, pricing, trial, Pro and Permit/Commerce rollout decisions are canceled. Do not implement or restore checkout, activation, subscription, paid feature gates, trial expiry or update-entitlement windows. Keep source licenses, release-signature verification, privacy protections and tested data migration intact. Focus only on real product functionality, native platform parity, recovery, clear bilingual READMEs and honest website status. Read the [current family policy](https://github.com/turlamai/turlamai.github.io/blob/master/PORTFOLIO.md) before every development slice.
 
-FlashPilot——agent 原生的 ECU 烧录工具（UDS over CAN/DoIP/LIN，声明式 flash plan，确定性 JSON 与退出码），Racket 独立引擎 + Glaze 唯一目标桌面宿主 + 独立 CLI/MCP；发行验签通过 Waybill 与 Keel。旧宿主仅在迁移验收期间保留，禁止新增旧框架功能。
+FlashPilot——agent 原生的 ECU 烧录工具（UDS over CAN/DoIP/LIN，声明式 flash plan，确定性 JSON 与退出码），Racket 独立引擎 + Glaze 唯一目标桌面宿主 + 独立 CLI/MCP；发行验签通过 Waybill 与 Keel。按 2026-12-11 所有者指示，先在清理分支彻底移除旧宿主；仅在独立引擎、真实桌面交互及安全门禁满足后合并。
 
 ## 结构
 
 - `racket/` — Racket 引擎（`racket/flashpilot` collection，flash 核心/plan 模型）
-- `app/` — 独立业务核心 `domain.rkt`、CLI、MCP、CLI 更新签名策略；`backend.rkt` 为待删除的旧适配层
+- `app/` — 独立业务核心 `domain.rkt`、CLI、MCP、CLI 更新签名策略
 - `host/` — Glaze 桌面入口、Web 资源、真实窗口与打包仿真验收
-- `macos-host/`、`windows/`、`linux/` — Rivet 三宿主腿（对应平台机器独占开发，验证跨腿走 CI）
 - `site/` + `docs/` — 产品站（GitHub Pages）与用户手册
 - `examples/` — flash plan 示例；`assets/`、`dist/`、`packaging` 产物相关
 
@@ -37,24 +36,25 @@ FlashPilot——agent 原生的 ECU 烧录工具（UDS over CAN/DoIP/LIN，声�
 ```bash
 # 引擎与入口（CI 同款）
 raco pkg install --auto --name flashpilot --link racket
-raco pkg install --auto --no-docs 'https://github.com/turlamai/rivet.git#b9811930fcda0893cf5de40a41f4a25d539b958e'
-raco make app/backend.rkt
+raco pkg install --auto --no-docs --skip-installed crypto 'https://github.com/turlamai/waybill.git#bb13b2ec28991951343f244e4835b67fdcb895e2'
+raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#b7c809b5f7fe5537cb41e9cd2fe32a0bc57120c2'
+raco make host/main.rkt
 raco make app/cli.rkt
 raco test racket/flashpilot
-raco rivet acceptance
+racket scripts/glaze-package-smoke.rkt
 ```
 
 ## 验证与发版
 
-- CI（`ci.yml`）：多平台 matrix 装 rivet pin → raco make 入口 → raco test 引擎。
-- 产品验收（`acceptance.yml`）：三平台构建并打包原生 GUI，以系统无障碍接口点击“Validate bench”，验证 RVT1、模拟 ECU 与原生结果展示的完整链路。
+- CI（`ci.yml`）：多平台固定依赖、编译独立入口、引擎与签名回归；禁止旧载体依赖。
+- 产品验收（`acceptance.yml`）：三平台打包 Glaze GUI、原生无障碍交互和仿真/API 检查；未通过的真实交互保持阻塞。
 - 站点（`pages.yml`）：`docs/guide.html` 拷入 `site/` 后部署 GitHub Pages。
 - 发版（`release.yml`）：tag `v*` 触发多平台产物构建；CHANGELOG 按 Keep a Changelog 格式随发版更新。发版前产物必须本机实测（家族教训）。
 
 ## 仓库特定规矩
 
-- Glaze 固定消费 `47bd2f09f5e21a1e9cfb34572f4d897f5a142944`（0.20.0），Waybill 固定消费 `9aee43188f6a6e3e2178e728d69cbf51aeb0dad4`。禁止漂移到 main；升级 pin 同步 CI、验收与发行。旧宿主 pin 只允许迁移验收使用，验收完成即删除。
-- 不得以 Racket/CLI 测试替代 GUI 交付证明。`racket scripts/glaze-package-smoke.rkt` 从临时应用源码副本构建实际 Glaze 分发包，删除该副本并移动分发目录后，在独立空目录启动并验证 12 项仿真/API 与原生窗口证据。该 smoke 不等于完整用户交互、安装/更新或 HIL 验收；完整替代前保留既有验收门禁。
+- Glaze 固定消费 `b7c809b5f7fe5537cb41e9cd2fe32a0bc57120c2`（0.20.0 开发基线，含已合并 #256、#261），Waybill 固定消费 `bb13b2ec28991951343f244e4835b67fdcb895e2`（0.4.2）。禁止漂移到 main；升级 pin 同步 CI、验收与发行。禁止重新引入旧宿主依赖。
+- 不得以 Racket/CLI 测试替代 GUI 交付证明。`racket scripts/glaze-package-smoke.rkt` 从临时应用源码副本构建实际 Glaze 分发包，删除该副本并移动分发目录后，在独立空目录启动并验证 20 项仿真/API 与原生窗口证据。Product Acceptance 在 Windows/Linux 额外运行 `--interactive-windows` / `--interactive-linux`，通过系统无障碍接口验证六项真实操作；Windows 另运行 `scripts/glaze-windows-dialog-smoke.ps1`，验证原生对话框取消、保存和字节一致性；Linux 另运行 `scripts/glaze-linux-dialog-smoke.py`，使用真实 Zenity 对话框验证取消与保存、文件路径及快照字节一致性。macOS ARM64/Intel 在 #261 候选版本上均通过 20 项打包检查及六项真实 AX 操作（48922919800）；正式合并依赖 pin 后仍须重新验证。独立原生保存面板专项及完整桌面流程仍待验收。原生对话框专项为适配层集成测试，不等于正式页面全流程、安装/更新或 HIL 验收；原有验收要求继续有效；清理分支不得以删除旧代码作为替代验收已完成的证明。
 - 站点 `site/` 为生成+手维护混合，改 guide 先改 `docs/` 再按 pages.yml 流程同步。
 
 ## 组合定位（Portfolio placement）

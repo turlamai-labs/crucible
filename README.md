@@ -9,7 +9,7 @@ A focused flashing workflow: an AGPL engine for CI and agent automation, a resid
 
 ## Start here
 
-The AGPL engine, CLI and MCP remain free, including CI use under the existing licence. Validated official engineering assets are planned; no paid edition is on sale. Desktop source/preview paths target macOS, Windows and Linux. The published archive set does not imply every adapter, ECU or bus has been qualified.
+The AGPL engine, CLI and MCP remain free, including CI use under the existing licence. Validated official engineering assets are planned; no paid edition is on sale. The development desktop host uses Glaze on macOS, Windows and Linux. Its complete interactive flashing journey is not yet qualified; real ECU programming remains an operator CLI task. The published archive set does not imply every adapter, ECU or bus has been qualified.
 
 [Installation, first use, privacy, backup and recovery](docs/USER-GUIDE.md) · [简体中文](docs/USER-GUIDE.zh-CN.md)
 
@@ -40,7 +40,7 @@ DoIP shipped hardware-verified (see the support matrix). The next gates: hardwar
 Download a released CLI (no Racket needed), unpack, and flash the built-in simulated ECU — hardware-free:
 
 ```bash
-unzip flashpilot-0.1.0-macos-arm64.zip -d flashpilot
+unzip flashpilot-0.2.0-macos-arm64.zip -d flashpilot
 ./flashpilot/bin/flashpilot flash examples/plan.sim.json
 ```
 

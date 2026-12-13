@@ -9,7 +9,7 @@ FlashPilot 提供可自动化的烧录流程：AGPL 引擎、无常驻进程的 
 
 ## 开始使用
 
-AGPL 引擎、CLI 和 MCP 遵守既有源码许可。工程预览重点验证真实刷写、失败与恢复，不设收费版。 桌面源码和预览路径面向 macOS、Windows、Linux。发布压缩包不表示所有适配器、ECU 和总线均已合格。
+AGPL 引擎、CLI 和 MCP 遵守既有源码许可。工程预览重点验证真实刷写、失败与恢复，不设收费版。 开发中的桌面宿主统一使用 Glaze，面向 macOS、Windows、Linux；完整刷写交互尚未验收，真实 ECU 编程仍使用工程师操作的 CLI。发布压缩包不表示所有适配器、ECU 和总线均已合格。
 
 [安装、首次使用、隐私与备份恢复](docs/USER-GUIDE.zh-CN.md) · [English](docs/USER-GUIDE.md)
 
