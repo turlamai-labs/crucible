@@ -193,6 +193,6 @@
   (lambda (out) (write-json (hasheq 'scope "desktop-executable-window-and-loopback-api-smoke"
                                     'hardware "simulator-only"
                                     'checks (reverse checks)) out)))
-(unless (and (= (length checks) 20)
+(unless (and (= (length checks) 21)
              (andmap (lambda (c) (hash-ref c 'passed)) checks))
   (error 'verify "Glaze native window / API smoke failed")))
