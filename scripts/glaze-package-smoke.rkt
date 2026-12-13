@@ -211,5 +211,5 @@
      (unless (and (eq? #t (hash-ref trace 'completed #f))
                   (= 9 (length (hash-ref trace 'actions '()))))
        (error 'package-smoke "incomplete native interaction trace"))
-     (printf "[package-smoke] six native ~a accessibility actions verified~n" platform)))
+     (printf "[package-smoke] nine native ~a accessibility actions verified~n" platform)))
  (lambda () (remove-disposable-tree! tmp)))

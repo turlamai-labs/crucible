@@ -116,9 +116,17 @@ def main():
                  lambda: nav.getState().contains(pyatspi.STATE_FOCUSED))
         subprocess.run(["xdotool", "key", "--clearmodifiers", "Return"],
                        check=True, timeout=5)
-        wait_for("Plans result", lambda: visible(frame, "Bundled plans", "plan.sim.json"))
+        # WebKitGTK exposes the list's accessible name rather than the
+        # decorative heading. Verify the new view and its actual fixture.
+        def plans_ready():
+            nodes = list(walk(frame))
+            return (any(role(n) == "heading" and name(n) == "Plans" for n in nodes)
+                    and any(name(n) == "Bundled simulator plans" for n in nodes)
+                    and any(role(n) == "toggle button" and name(n).startswith("plan.sim.json")
+                            for n in nodes))
+        wait_for("Plans result", plans_ready)
         trace.append({"action": "Plans", "input": "native keyboard Return",
-                      "assertions": ["Bundled plans", "plan.sim.json"]})
+                      "assertions": ["Plans heading", "Bundled simulator plans", "plan.sim.json toggle"]})
         check("Verify without ECU contact", "passed", "Fingerprint:")
         field = wait_for("local plan path field", lambda: next(
             (n for n in walk(frame) if name(n) == "Local plan path"

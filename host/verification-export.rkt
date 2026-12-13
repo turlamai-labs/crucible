@@ -12,9 +12,13 @@
 (define save-displayed-verification!
   (make-verification-saver dialog-supported?
     (lambda ()
-      ;; Avoid a default-name override with the pinned Windows picker.
+      ;; Offer a meaningful filename on macOS. The pinned Windows picker
+      ;; must not receive a default-name override; preserve Linux behavior.
+      ;; This is a suggestion only: the native panel still selects the path.
       (one-destination
        (save-file-dialog #:title "Export verification evidence"
+                         #:default-name (and (eq? (system-type 'os) 'macosx)
+                                             "verification-evidence.json")
                          #:directory (current-directory)
                          #:filters '(("JSON evidence" "*.json")))))))
 (module+ test
