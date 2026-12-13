@@ -29,7 +29,7 @@ var trace: [[String:Any]] = []
 var diagnostics: [String:Any] = [:]
 func save() throws {
     guard let output = output else { return }
-    try write(["platform":"macos","scope":"packaged bench, plan verification and evidence views","completed":trace.count == 8,"actions":trace],output.appendingPathComponent("interaction-trace.json"))
+    try write(["platform":"macos","scope":"packaged bench, plan verification and evidence views","completed":trace.count == 9,"actions":trace],output.appendingPathComponent("interaction-trace.json"))
     try write(diagnostics,output.appendingPathComponent("process-diagnostics.json"))
     if let frame = frame {
         try write(walk(frame).prefix(300).map { e in
@@ -135,6 +135,8 @@ do {
     try check("Verify without ECU contact",["passed","Fingerprint:"])
     try enter(args[3] + ".missing")
     try check("Verify without ECU contact",["plan-unreadable"])
+    try enter(args[3] + ".invalid")
+    try check("Verify without ECU contact",["plan-invalid"])
     try enter(args[3])
     try check("Verify without ECU contact",["passed","Fingerprint:"])
     try check("Evidence",["\"verificationId\":","\"ok\": true"])
