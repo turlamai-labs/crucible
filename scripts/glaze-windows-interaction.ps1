@@ -76,7 +76,7 @@ try {
     Enter-Path $Plan
     Check-Action 'Verify without ECU contact' @('"fingerprint":','"ok": true','"segments": 1')
 } finally {
-    @{platform='windows';scope='packaged bench and verify page';completed=($trace.Count -eq 6);actions=@($trace.ToArray())} |
+    @{platform='windows';scope='packaged bench, plan verification and evidence views';completed=($trace.Count -eq 8);actions=@($trace.ToArray())} |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Output 'interaction-trace.json') -Encoding utf8NoBOM
     if ($window) {
         @(Nodes | Select-Object -First 300 | ForEach-Object {
