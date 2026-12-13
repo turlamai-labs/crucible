@@ -15,6 +15,7 @@
       ;; Avoid a default-name override with the pinned Windows picker.
       (one-destination
        (save-file-dialog #:title "Export verification evidence"
+                         #:directory (current-directory)
                          #:filters '(("JSON evidence" "*.json")))))))
 (module+ test
   (require rackunit)
