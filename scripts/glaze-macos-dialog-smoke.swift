@@ -151,9 +151,16 @@ do {
           let running = NSRunningApplication(processIdentifier: pid) else {
         throw Failure.message("Cannot safely locate native Save button")
     }
-    _ = running.activate(options: [])
-    _ = try wait("active save application") {
-        running.isActive ? true : nil
+    let activationAccepted = running.activate(options: [.activateIgnoringOtherApps])
+    let frontmostStatus = AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString,
+                                                        kCFBooleanTrue)
+    print("Save activation accepted=\(activationAccepted) AXFrontmost status=\(frontmostStatus.rawValue)")
+    // NSRunningApplication.isActive is not a reliable completion signal on
+    // hosted macOS runners (the modal panel can be AX-visible while another
+    // runner process owns activation). Require the exact target AX app to
+    // report frontmost instead; the actual click remains PID-scoped.
+    _ = try wait("frontmost save application") {
+        (attr(app, kAXFrontmostAttribute) as? Bool) == true ? true : nil
     }
     let point = CGPoint(x: buttonRect.midX, y: buttonRect.midY)
     guard let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown,
