@@ -70,13 +70,17 @@ try {
     Check-Action 'Refresh status' @('FlashPilot sim-ecu','"ready": true')
     Check-Action 'Validate bench' @('transport.alive','"passed": true')
     Check-Action 'Read simulated DTCs' @('"dtcs":','"ok": true')
-    Check-Action 'Verify without ECU contact' @('Enter a plan path.')
+    Check-Action 'Plans' @('Bundled plans','plan.sim.json')
+    Check-Action 'Verify without ECU contact' @('passed','Fingerprint:')
     Enter-Path "$Plan.missing"
     Check-Action 'Verify without ECU contact' @('plan-unreadable')
+    Enter-Path "$Plan.invalid"
+    Check-Action 'Verify without ECU contact' @('plan-invalid')
     Enter-Path $Plan
-    Check-Action 'Verify without ECU contact' @('"fingerprint":','"ok": true','"segments": 1')
+    Check-Action 'Verify without ECU contact' @('passed','Fingerprint:')
+    Check-Action 'Evidence' @('"verificationId":','"ok": true')
 } finally {
-    @{platform='windows';scope='packaged bench, plan verification and evidence views';completed=($trace.Count -eq 8);actions=@($trace.ToArray())} |
+    @{platform='windows';scope='packaged bench, plan verification and evidence views';completed=($trace.Count -eq 9);actions=@($trace.ToArray())} |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Output 'interaction-trace.json') -Encoding utf8NoBOM
     if ($window) {
         @(Nodes | Select-Object -First 300 | ForEach-Object {
