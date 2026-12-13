@@ -20,8 +20,8 @@ jobs:
         shell: bash
         run: |
           raco pkg install --auto --name flashpilot --link racket
-          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/waybill.git#7309843c922fce7e4ff6b1b3b88bc8e5c519c0c6'
-          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#848230b0a28f4fba63ad7399a06745f2bbee474e'
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/waybill.git#bb13b2ec28991951343f244e4835b67fdcb895e2'
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#b7c809b5f7fe5537cb41e9cd2fe32a0bc57120c2'
           raco test -l glaze/dialogs
       - name: Exercise actual native cancellation and save
         shell: pwsh
@@ -54,8 +54,8 @@ jobs:
       - name: Install engine and fixed Glaze/Waybill pair
         run: |
           raco pkg install --auto --name flashpilot --link racket
-          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/waybill.git#7309843c922fce7e4ff6b1b3b88bc8e5c519c0c6'
-          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#848230b0a28f4fba63ad7399a06745f2bbee474e'
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/waybill.git#bb13b2ec28991951343f244e4835b67fdcb895e2'
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#b7c809b5f7fe5537cb41e9cd2fe32a0bc57120c2'
       - name: Exercise actual macOS native save panel
         shell: bash
         run: |
@@ -87,7 +87,7 @@ jobs:
           assert report["cancel"]["status"] == "cancelled"
           assert report["save"]["status"] == "saved"
           assert report["exactSnapshot"] is True
-          assert (out / "native-evidence.json").is_file()
+          assert (out / "verification-evidence.json").is_file()
           PY
       - name: Retain macOS dialog evidence
         if: always()
