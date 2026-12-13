@@ -96,6 +96,10 @@
                                (eq? #f (hash-ref bad-save 'ok #t))
                                (equal? (hash-ref (hash-ref bad-save 'error (hasheq)) 'code #f)
                                        "invalid-args")))
+                 (define-values (picker-denied-status _picker-denied)
+                   (call-route port #f "/api/plan/choose" #:body (hasheq)))
+                 (record! "unauthenticated-plan-picker-denied"
+                          (regexp-match? #rx#" 401 " picker-denied-status))
                  (check-route port token "/api/health" #f "simulator-health"
                               (lambda (d) (and (eq? #t (hash-ref d 'ok #f))
                                                (equal? (hash-ref d 'carrier #f) "glaze")
@@ -162,6 +166,7 @@
                          (hasheq 'method "POST" 'path "/api/fixtures/catalog")
                          (hasheq 'method "POST" 'path "/api/fixtures/verify")
                          (hasheq 'method "POST" 'path "/api/plan/verify")
+                         (hasheq 'method "POST" 'path "/api/plan/choose")
                          (hasheq 'method "POST" 'path "/api/evidence/save-verification")
                          (hasheq 'method "POST" 'path "/api/simulator/execute")))
                  (define actual-routes
