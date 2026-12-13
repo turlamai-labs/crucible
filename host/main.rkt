@@ -8,6 +8,7 @@
          glaze/api-macros
          glaze/types
          glaze/events
+         glaze/dialogs
          racket/runtime-path
          json
          "verify.rkt"
@@ -62,6 +63,31 @@
 (define (save-evidence id)
   (session-save! evidence-session id))
 
+;; Native selection is an explicit user action. Cancellation leaves the
+;; current selection untouched; this route never reads or executes the file.
+(define (plan-choice-result selected)
+  (cond
+    [(not selected) (hasheq 'ok #f 'status "cancelled" 'path 'null)]
+    [(path-string? selected)
+     (hasheq 'ok #t 'status "selected"
+             'path (path->string (path->complete-path selected)))]
+    [else (hasheq 'ok #f 'status "invalid-selection" 'path 'null)]))
+
+(define (choose-plan)
+  (cond
+    [(not (dialog-supported?))
+     (hasheq 'ok #f 'status "dialog-unavailable" 'path 'null)]
+    [else
+     (with-handlers
+         ([exn:fail?
+           (lambda (e)
+             (hasheq 'ok #f 'status "dialog-failed" 'path 'null
+                     'error (exn-message e)))])
+       (plan-choice-result
+        (pick-file #:title "Choose a FlashPilot plan"
+                   #:directory examples-dir
+                   #:filters '(("Flash plan" "*.json")))))]))
+
 (define-api-routes api
   [(GET "api/health" #:returns GValue)
    (health)
@@ -84,6 +110,9 @@
   [(POST "api/plan/verify" #:returns GValue)
    (verifyPlan [planPath GString])
    (call-domain verify-with-evidence domain:verify-plan planPath)]
+  [(POST "api/plan/choose" #:returns GValue)
+   (choosePlan)
+   (choose-plan)]
   [(POST "api/evidence/save-verification" #:returns GValue)
    (saveVerification [verificationId GString])
    (save-evidence verificationId)]
@@ -120,6 +149,10 @@
 (module+ test
   (require rackunit)
   (check-equal? (hash-ref (save-evidence "1") 'status) "no-verification")
+  (check-equal? (hash-ref (plan-choice-result #f) 'status) "cancelled")
+  (define selected-test-plan (build-path examples-dir "plan.sim.json"))
+  (check-equal? (hash-ref (plan-choice-result selected-test-plan) 'path)
+                (path->string (path->complete-path selected-test-plan)))
   (define first-verification (call-domain verify-with-evidence domain:verify-fixture "sim-can"))
   (check-true (hash-ref first-verification 'ok))
   (define later-verification (call-domain verify-with-evidence domain:verify-fixture "unknown"))
