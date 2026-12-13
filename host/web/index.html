@@ -1,15 +1,188 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FlashPilot — Bench</title>
-<style>body{font:14px system-ui;margin:0;background:#f5f6f8;color:#202832}main{max-width:900px;margin:auto;padding:32px}section{background:white;border:1px solid #dce1e7;border-radius:8px;padding:20px;margin:16px 0}button,input{font:inherit;padding:9px 12px;margin:4px;border:1px solid #a9b3c0;border-radius:5px}button{background:#fff;cursor:pointer}button:disabled{opacity:.5}input{width:min(80%,520px)}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{font-size:26px}small{color:#536170}</style></head>
-<body><main><h1>FlashPilot — Bench</h1><p>Simulator only. No ECU write operations are available in this carrier.</p>
-<section><h2>Target and readiness</h2><button id="status">Refresh status</button><button id="validate">Validate bench</button><button id="dtc">Read simulated DTCs</button><pre id="bench" role="status">Not yet queried</pre></section>
-<section><h2>Verify plan</h2><label for="path">Local plan path</label><input id="path" placeholder="Absolute path to plan JSON"><button id="verify">Verify without ECU contact</button><pre id="plan" role="status">No plan selected</pre></section>
-<small>Development integration — prototype styling and execution flow are not yet migrated.</small></main>
-<script>
-async function call(route,args,output){const el=document.getElementById(output);el.textContent="Working…";try{const response=await fetch("/api/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(args)});if(!response.ok)throw Error("Request failed: "+response.status);const data=await response.json();el.textContent=JSON.stringify(data,null,2);}catch(e){el.textContent=e.message;}}
-document.getElementById("status").onclick=()=>call("bench/status",{},"bench");
-document.getElementById("validate").onclick=()=>call("bench/validate",{},"bench");
-document.getElementById("dtc").onclick=()=>call("bench/dtc-read",{},"bench");
-document.getElementById("verify").onclick=()=>{const path=document.getElementById("path").value.trim();if(!path){document.getElementById("plan").textContent="Enter a plan path.";return;}call("plan/verify",{planPath:path},"plan");};
-document.getElementById("status").click();
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FlashPilot — Bench</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .nav .item { width:100%; border:0; background:transparent; text-align:left; font:inherit; cursor:pointer; }
+    .nav .item.disabled { cursor:not-allowed; }
+    .page[hidden] { display:none !important; }
+    .bench-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .cols { display:flex; gap:12px; align-items:flex-start; }
+    .list { width:348px; flex:none; min-width:0; }
+    .detail { flex:1; min-width:0; }
+    .fixture-button { display:flex; align-items:center; gap:10px; width:100%; border:0; border-bottom:1px solid var(--line); border-radius:8px; padding:9px 10px; background:transparent; color:var(--ink); text-align:left; font:inherit; cursor:pointer; }
+    .fixture-button:last-child { border-bottom:0; }
+    .fixture-button:hover { background:color-mix(in srgb,var(--raised) 55%,transparent); }
+    .fixture-button[aria-pressed="true"] { background:var(--raised); box-shadow:inset 2px 0 0 var(--accent); }
+    .fixture-button:disabled { opacity:.5; cursor:not-allowed; }
+    .fixture-name { font:600 13px var(--mono); white-space:nowrap; }
+    .fixture-detail { margin-top:2px; color:var(--mute); font-size:12px; line-height:1.4; }
+    .fixture-button .sp { flex:1; }
+    .path-row { display:flex; gap:8px; align-items:center; margin-top:7px; }
+    .path-row input { min-width:0; flex:1; height:34px; border:1px solid var(--line); border-radius:6px; padding:0 9px; background:var(--surface); color:var(--ink); font:12px var(--mono); }
+    .path-row input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    .field-help { color:var(--mute); font-size:12px; line-height:1.45; margin-top:6px; }
+    .find { display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:6px; background:var(--raised); margin:6px 0; }
+    .find.warn { background:var(--warn-soft); }
+    .find.error { background:var(--danger-soft); }
+    .find .sev { width:64px; flex:none; font-size:11px; font-weight:700; letter-spacing:.4px; padding-top:1px; }
+    .find.warn .sev { color:var(--warn); }
+    .find.error .sev { color:var(--danger); }
+    .find .msg { min-width:0; flex:1; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+    .segrow { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); }
+    .segrow:last-child { border-bottom:0; }
+    .segrow .sp { flex:1; }
+    .empty { border:1px dashed var(--line); border-radius:10px; padding:18px 16px; text-align:center; color:var(--mute); font-size:13px; line-height:1.5; }
+    .stat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .stat { padding:10px; border:1px solid var(--line); border-radius:8px; min-width:0; }
+    .stat .label { color:var(--mute); font-size:12px; }
+    .stat .value { margin-top:4px; font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+    .result-head { display:flex; gap:8px; align-items:center; margin:10px 0; }
+    .result-head .sp { flex:1; }
+    .action-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+    .action-row .sp { flex:1; }
+    .readout { padding:10px; background:var(--raised); border-radius:8px; color:var(--ink); font:12px/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; }
+    .status-message { max-width:58%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .status-message[data-kind="error"] { color:var(--danger); }
+    .status-message[data-kind="ok"] { color:var(--ok); }
+    .muted-note { color:var(--mute); font-size:12px; line-height:1.45; }
+    @media (max-width:900px) {
+      body { display:block; padding:0; }
+      .window { width:100%; height:100vh; max-width:none; border-radius:0; }
+      .sidebar { width:170px; }
+      .cols,.bench-grid { display:block; }
+      .list { width:auto; }
+      .status-message { max-width:45%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="window" id="app">
+    <div class="titlebar">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="t">FlashPilot — <span id="window-section">Bench</span></div>
+      <div class="sp"></div>
+      <button class="iconbtn" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+        <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.2 8.2 0 0 1 8.8 4a8.4 8.4 0 1 0 11.2 11.2Z"></path></svg>
+        <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"></path></svg>
+      </button>
+    </div>
+    <div class="body">
+      <aside class="sidebar">
+        <div class="brand"><div class="mark">FP</div><div class="name">FlashPilot</div></div>
+        <div class="sect">BENCH</div>
+        <nav class="nav" aria-label="Primary navigation">
+          <button class="item active" type="button" data-view="bench" aria-current="page"><span class="kb">1</span>Bench</button>
+          <button class="item" type="button" data-view="plans"><span class="kb">2</span>Plans</button>
+          <button class="item disabled" type="button" aria-disabled="true" title="Desktop flashing is not enabled in this preview"><span class="kb">3</span>Flash</button>
+          <button class="item" type="button" data-view="evidence"><span class="kb">4</span>Evidence</button>
+        </nav>
+        <div class="navlock">Flashing from the desktop preview is not enabled. Verification is offline and never contacts an ECU.</div>
+        <div class="foot">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="st">Glaze preview</span>
+          <span class="sp"></span>
+          <span class="st mono">simulator</span>
+        </div>
+      </aside>
+      <section class="main">
+        <div class="head">
+          <div>
+            <h1 id="page-title">Bench</h1>
+            <div class="sub" id="page-subtitle">Simulator readiness and diagnostics — no physical ECU is connected.</div>
+          </div>
+          <div class="sp"></div>
+          <span class="badge ci">CI-SIMULATED</span>
+        </div>
+        <div class="view">
+          <section class="page" id="bench-view" aria-labelledby="page-title">
+            <div class="bench-grid">
+              <div class="panel">
+                <div class="panel-h"><span class="tt">Target and readiness</span><span class="sp"></span><span class="badge ci">simulator</span></div>
+                <div class="stat-grid">
+                  <div class="stat"><div class="label">Target</div><div class="value" id="bench-ecu">Loading…</div></div>
+                  <div class="stat"><div class="label">Transport</div><div class="value" id="bench-transport">—</div></div>
+                  <div class="stat"><div class="label">Mode</div><div class="value" id="bench-mode">simulator</div></div>
+                  <div class="stat"><div class="label">Readiness</div><div class="value" id="bench-ready">Checking…</div></div>
+                </div>
+                <div class="action-row">
+                  <button class="btn" id="refresh-status" type="button">Refresh status</button>
+                  <button class="btn primary" id="validate-bench" type="button">Validate bench</button>
+                </div>
+                <pre class="readout" id="bench-result" role="status" aria-live="polite">No diagnostic operation run yet.</pre>
+              </div>
+              <div class="panel">
+                <div class="panel-h"><span class="tt">Simulated diagnostics</span><span class="sp"></span><span class="badge ci">no ECU contact</span></div>
+                <p class="muted-note">Read the sample DTC list from the built-in simulator. This does not probe a physical network or adapter.</p>
+                <div class="action-row"><button class="btn" id="read-dtcs" type="button">Read simulated DTCs</button></div>
+                <pre class="readout" id="dtc-result" role="status" aria-live="polite">No DTC read yet.</pre>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="plans-view" aria-labelledby="page-title" hidden>
+            <div class="cols">
+              <div class="list">
+                <div class="panel">
+                  <div class="panel-h"><span class="tt">Bundled plans</span><span class="sp"></span><span class="note">shipped with FlashPilot</span></div>
+                  <div id="fixture-list" aria-label="Bundled simulator plans"><div class="empty">Loading bundled plans…</div></div>
+                </div>
+                <div class="panel">
+                  <div class="panel-h"><span class="tt">Choose a local plan</span></div>
+                  <button class="btn" id="choose-plan" type="button">Choose plan… <kbd>o</kbd></button>
+                  <label class="field" for="plan-path" style="display:block;margin-top:12px">Advanced path</label>
+                  <div class="path-row">
+                    <input id="plan-path" type="text" autocomplete="off" spellcheck="false" aria-describedby="path-help" aria-label="Local plan path" placeholder="Absolute path to plan JSON">
+                  </div>
+                  <div class="field-help" id="path-help">Plan files are resolved relative to their own directory. Use a bundled simulator plan for a first verification.</div>
+                </div>
+              </div>
+              <div class="detail">
+                <div class="panel">
+                  <div class="panel-h"><span class="tt">Plan verification</span><span class="sp"></span><span class="badge ci">offline</span></div>
+                  <div id="selection-summary" class="empty">Select a bundled plan or choose a local JSON file.</div>
+                  <div class="action-row">
+                    <button class="btn primary" id="verify-plan" type="button" disabled>Verify without ECU contact <kbd>v</kbd></button>
+                    <span class="sp"></span>
+                    <span class="muted-note">No target request is sent.</span>
+                  </div>
+                  <div id="verification-result" aria-live="polite" aria-atomic="true">
+                    <div class="empty" style="margin-top:12px">No plan verified yet.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="evidence-view" aria-labelledby="page-title" hidden>
+            <div class="panel">
+              <div class="panel-h"><span class="tt">Verification evidence</span><span class="sp"></span><span class="badge ci">offline verification</span></div>
+              <p class="muted-note">This is an immutable snapshot of the latest plan verification, not a flash-run report or proof of ECU programming.</p>
+              <div id="evidence-empty" class="empty" style="margin-top:12px">No verification evidence available. Verify a plan first.</div>
+              <pre class="readout" id="evidence-json" hidden></pre>
+              <div class="action-row">
+                <button class="btn" id="export-evidence" type="button" disabled>Export verification evidence… <kbd>e</kbd></button>
+                <span class="muted-note" id="export-status" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="statusbar">
+          <span><kbd>1</kbd> Bench</span>
+          <span><kbd>2</kbd> Plans</span>
+          <span><kbd>v</kbd> Verify</span>
+          <span><kbd>o</kbd> Choose</span>
+          <span><kbd>4</kbd> Evidence</span>
+          <span><kbd>e</kbd> Export</span>
+          <span class="sp"></span>
+          <span class="status-message" id="status-message" role="status" aria-live="polite">Loading simulator status…</span>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>
