@@ -55,7 +55,10 @@ func snapshot(_ name: String) {
     print("AX diagnostic pid=\(pid) running=\(running != nil) activation=\(running?.activationPolicy.rawValue ?? -1) windowsStatus=\(windowsStatus.rawValue) windows=\(windows.count) CG=\(cgWindows)")
     let rows = (nodes(app) + windows.flatMap { nodes($0) }).prefix(300).map { e in
         ["role": string(e, kAXRoleAttribute), "subrole": string(e, kAXSubroleAttribute),
-         "title": string(e, kAXTitleAttribute), "description": string(e, kAXDescriptionAttribute)]
+         "title": string(e, kAXTitleAttribute), "description": string(e, kAXDescriptionAttribute),
+         "identifier": string(e, kAXIdentifierAttribute),
+         "value": string(e, kAXRoleAttribute) == kAXTextFieldRole ? string(e, kAXValueAttribute) : "",
+         "enabled": String(describing: attr(e, kAXEnabledAttribute) as? Bool)]
     }
     if let data = try? JSONSerialization.data(withJSONObject: rows, options: [.prettyPrinted, .sortedKeys]) {
         try? data.write(to: output.appendingPathComponent(name + ".json"))
@@ -118,9 +121,14 @@ do {
     // AppKit owns and commits the suggested filename; no synthetic typing
     // is needed to qualify accepting the default destination. Still require
     // the actual filename, enabled button, exact panel title and child PID.
-    _ = try wait("suggested filename readback") {
-        string(field, kAXValueAttribute) == "verification-evidence.json" ? true : nil
+    let suggested: String = try wait("suggested filename readback") {
+        // AppKit can hide a known extension in the displayed Save As field.
+        // Only the exact basename or the complete expected name is allowed;
+        // the Racket harness still checks the full selected path and bytes.
+        let value = string(field, kAXValueAttribute)
+        return ["verification-evidence", "verification-evidence.json"].contains(value) ? value : nil
     }
+    print("Native suggested filename readback: \(suggested)")
     let saveButton: AXUIElement = try wait("enabled Save button") {
         guard let button = control(save, role: kAXButtonRole, name: "Save"),
               attr(button, kAXEnabledAttribute) as? Bool == true else { return nil }
@@ -131,10 +139,11 @@ do {
           string(save, kAXTitleAttribute) == title else {
         throw Failure.message("Unexpected native Save panel owner")
     }
-    guard AXUIElementPerformAction(saveButton, kAXPressAction as CFString) == .success else {
-        throw Failure.message("Native Save action failed")
-    }
-    print("Accepted suggested filename through native Save button")
+    // A successful modal close can destroy the AX endpoint before AXPress
+    // returns. Record the status, but require the independent completion
+    // marker and the harness's exact path/byte verification. Never retry Save.
+    let status = AXUIElementPerformAction(saveButton, kAXPressAction as CFString)
+    print("Native Save AXPress status: \(status.rawValue)")
     try phase("complete")
     print("Native macOS cancel/save completed")
 } catch {
