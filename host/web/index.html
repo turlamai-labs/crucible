@@ -75,10 +75,10 @@
         <div class="brand"><div class="mark">FP</div><div class="name">FlashPilot</div></div>
         <div class="sect">BENCH</div>
         <nav class="nav" aria-label="Primary navigation">
-          <button class="item active" type="button" data-view="bench" aria-current="page"><span class="kb">1</span>Bench</button>
-          <button class="item" type="button" data-view="plans"><span class="kb">2</span>Plans</button>
+          <button class="item active" type="button" data-view="bench" aria-label="Bench" aria-current="page"><span class="kb">1</span>Bench</button>
+          <button class="item" type="button" data-view="plans" aria-label="Plans"><span class="kb">2</span>Plans</button>
           <button class="item disabled" type="button" aria-disabled="true" title="Desktop flashing is not enabled in this preview"><span class="kb">3</span>Flash</button>
-          <button class="item" type="button" data-view="evidence"><span class="kb">4</span>Evidence</button>
+          <button class="item" type="button" data-view="evidence" aria-label="Evidence"><span class="kb">4</span>Evidence</button>
         </nav>
         <div class="navlock">Flashing from the desktop preview is not enabled. Verification is offline and never contacts an ECU.</div>
         <div class="foot">
@@ -132,7 +132,7 @@
                 </div>
                 <div class="panel">
                   <div class="panel-h"><span class="tt">Choose a local plan</span></div>
-                  <button class="btn" id="choose-plan" type="button">Choose plan… <kbd>o</kbd></button>
+                  <button class="btn" id="choose-plan" type="button" aria-label="Choose plan">Choose plan… <kbd>o</kbd></button>
                   <label class="field" for="plan-path" style="display:block;margin-top:12px">Advanced path</label>
                   <div class="path-row">
                     <input id="plan-path" type="text" autocomplete="off" spellcheck="false" aria-describedby="path-help" aria-label="Local plan path" placeholder="Absolute path to plan JSON">
@@ -145,7 +145,7 @@
                   <div class="panel-h"><span class="tt">Plan verification</span><span class="sp"></span><span class="badge ci">offline</span></div>
                   <div id="selection-summary" class="empty">Select a bundled plan or choose a local JSON file.</div>
                   <div class="action-row">
-                    <button class="btn primary" id="verify-plan" type="button" disabled>Verify without ECU contact <kbd>v</kbd></button>
+                    <button class="btn primary" id="verify-plan" type="button" aria-label="Verify without ECU contact" disabled>Verify without ECU contact <kbd>v</kbd></button>
                     <span class="sp"></span>
                     <span class="muted-note">No target request is sent.</span>
                   </div>
