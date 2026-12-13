@@ -15,6 +15,11 @@
              (file-exists? packaged-css)
              (bytes=? (file->bytes prototype-css) (file->bytes packaged-css)))
   (error 'package-smoke "host UI tokens drifted from design/prototype/shared.css"))
+(define node (find-executable-path "node"))
+(unless node (error 'package-smoke "Node.js is required to syntax-check the packaged UI controller"))
+(unless (zero? (system*/exit-code node "--check"
+                                 (path->string (build-path root "host" "web" "app.js"))))
+  (error 'package-smoke "host/web/app.js failed Node.js syntax validation"))
 (define platform (case (system-type 'os) [(unix) "linux"] [(windows) "windows"] [(macosx) "macos"] [else "unsupported"]))
 (define interactive? (equal? args (list (string-append "--interactive-" platform))))
 (unless (or (null? args) (and interactive? (not (equal? platform "unsupported"))))
