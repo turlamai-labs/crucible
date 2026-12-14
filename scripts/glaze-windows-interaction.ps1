@@ -25,8 +25,8 @@ function Wait-For($description, [scriptblock]$probe) {
     $deadline = [DateTime]::UtcNow.AddSeconds(25)
     while ([DateTime]::UtcNow -lt $deadline) {
         # Do not shadow the expected $value captured by Enter-Path's probe.
-        $observed = & $probe
-        if ($observed) { return $observed }
+        try { $observed = & $probe; if ($observed) { return $observed } }
+        catch [System.Windows.Automation.ElementNotAvailableException] {}
         Start-Sleep -Milliseconds 150
     }
     throw "timed out: $description"
@@ -131,7 +131,24 @@ function Choose-NativePath($dialog,[string]$title,[string]$path) {
     Send-DialogKeys $dialog $title '%n'
     Send-DialogKeys $dialog $title '^a'
     Send-DialogKeys $dialog $title (Escape-DialogPath $path)
+    # Classic common dialogs expose the filename edit as ID 1001.
+    # Require exact readback before sending the one commit action.
+    [void](Wait-For 'native filename readback' {
+        foreach ($n in $dialog.FindAll($scope,$trueCondition)) {
+            if ($n.Current.AutomationId -ne '1001') { continue }
+            $p = $null
+            if ($n.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern,[ref]$p) -and
+                $p.Current.Value -ceq $path) { return $true }
+        }
+        return $false
+    })
     Send-DialogKeys $dialog $title '{ENTER}'
+    [void](Wait-For 'native dialog closed after selection' {
+        $matches = @($desktop.FindAll([System.Windows.Automation.TreeScope]::Children,$trueCondition) |
+            Where-Object { $_.Current.ProcessId -eq $AppPid -and
+                           $_.Current.Name -ceq $title -and -not $_.Current.IsOffscreen })
+        return $matches.Count -eq 0
+    })
 }
 function Read-DisplayedVerification {
     foreach ($n in (Nodes)) {
@@ -223,6 +240,26 @@ try {
     Wait-Text 'native evidence saved' @('Verification evidence exported.')
     [void](Wait-For 'actual evidence file' { Test-Path -LiteralPath $target -PathType Leaf })
     $trace.Add(@{action='Export verification evidence / save';assertions=@('actual native save','exact selected output file')})
+} catch {
+    # Preserve both the application and native dialog state for a failed
+    # run; do not send a second Open or Save action.
+    try {
+        $windows = @($desktop.FindAll([System.Windows.Automation.TreeScope]::Children,$trueCondition) |
+            Where-Object { $_.Current.ProcessId -eq $AppPid -and -not $_.Current.IsOffscreen })
+        $rows = @($windows | ForEach-Object {
+            $w = $_
+            @{title=$w.Current.Name; nodes=@($w.FindAll($scope,$trueCondition) |
+                Select-Object -First 300 | ForEach-Object {
+                    @{name=$_.Current.Name;id=$_.Current.AutomationId;
+                      role=$_.Current.ControlType.ProgrammaticName;text=(Node-Text $_)}
+                })}
+        })
+        $json = ConvertTo-Json -InputObject $rows -Depth 6
+        $json | Set-Content -LiteralPath (Join-Path $Output 'native-failure-windows.json') -Encoding utf8NoBOM
+        Write-Host "Native failure windows: $json"
+        Write-Host "Export file exists: $(Test-Path -LiteralPath (Join-Path $Output 'packaged-verification.json'))"
+    } catch { Write-Warning "Native failure capture unavailable: $_" }
+    throw
 } finally {
     @{platform='windows';scope='packaged bench, plan verification and native open/save journey';completed=($trace.Count -eq 16);actions=@($trace.ToArray())} |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Output 'interaction-trace.json') -Encoding utf8NoBOM

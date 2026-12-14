@@ -108,13 +108,40 @@ def dialog_key(window_id, title, *keys):
     subprocess.run(["xdotool", "key", "--clearmodifiers", *keys], check=True, timeout=5)
 
 
+def dialog_accessibility(title):
+    for app in pyatspi.Registry.getDesktop(0):
+        for node in app:
+            if name(node) == title and node.getState().contains(pyatspi.STATE_SHOWING):
+                return node
+    return None
+
+
 def choose_dialog_path(window_id, title, path):
-    dialog_key(window_id, title, "ctrl+l", "ctrl+a")
+    # Ctrl+L may open the GTK location entry asynchronously. Wait for its
+    # actual focus before typing, and for the exact path before submission.
+    dialog_key(window_id, title, "ctrl+l")
+    def focused_entry():
+        root = dialog_accessibility(title)
+        if root is not None:
+            return next((n for n in walk(root) if role(n) in ("text", "entry")
+                         and n.getState().contains(pyatspi.STATE_FOCUSED)), None)
+        return None
+    entry = wait_for("focused native location entry", focused_entry)
     if native_dialog(title) != window_id:
         raise AssertionError("native dialog changed before path input")
+    subprocess.run(["xdotool", "key", "--clearmodifiers", "ctrl+a"], check=True, timeout=5)
     subprocess.run(["xdotool", "type", "--clearmodifiers", "--", str(path)],
                    check=True, timeout=10)
-    dialog_key(window_id, title, "Return")
+    wait_for("exact native location readback", lambda: text(entry) == str(path))
+    if native_dialog(title) != window_id:
+        raise AssertionError("native dialog changed before path submission")
+    # Do not refocus the top-level window after typing: that can move focus
+    # out of the GTK location editor. Return is sent once to the verified
+    # focused editor. If the chooser remains, capture it rather than retry.
+    if not entry.getState().contains(pyatspi.STATE_FOCUSED):
+        raise AssertionError("native location editor lost focus")
+    subprocess.run(["xdotool", "key", "--clearmodifiers", "Return"], check=True, timeout=5)
+    wait_for("native dialog closed after selection", lambda: native_dialog(title) is None)
 
 
 def displayed_verification(frame):
@@ -263,6 +290,14 @@ def main():
     except Exception:
         if frame is not None:
             print("AT-SPI failure snapshot:", json.dumps(snapshot(frame), ensure_ascii=False), flush=True)
+        for title in ("Choose a FlashPilot plan", "Export verification evidence"):
+            root = dialog_accessibility(title)
+            if root is not None:
+                rows = snapshot(root)
+                print("Native dialog failure snapshot:", title,
+                      json.dumps(rows, ensure_ascii=False), flush=True)
+                (args.output / ("native-dialog-" + ("open" if title.startswith("Choose") else "save") + ".json")).write_text(
+                    json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
         raise
     finally:
         (args.output / "interaction-trace.json").write_text(
