@@ -191,11 +191,11 @@
                     (list (path->string driver)
                           (number->string (subprocess-pid child))
                           (path->string interaction) (path->string plan)
-                          (path->string executable))]))
+                          (path->string executable) (path->string cwd))]))
                (define-values (driver _out driver-in _err)
                  (apply subprocess log #f 'stdout driver-args))
                (close-output-port driver-in)
-               (unless (sync/timeout 240 driver)
+               (unless (sync/timeout 420 driver)
                  (subprocess-kill driver #t)
                  (subprocess-wait driver)
                  (error 'package-smoke "native interaction driver timed out"))
@@ -208,11 +208,11 @@
              (lambda ()
                (stop-native! child))))))
      (define trace (call-with-input-file (build-path interaction "interaction-trace.json") read-json))
-     (define expected-actions (if (member platform '("windows" "linux")) 16 9))
+     (define expected-actions 16)
      (unless (and (eq? #t (hash-ref trace 'completed #f))
                   (= expected-actions (length (hash-ref trace 'actions '()))))
        (error 'package-smoke "incomplete native interaction trace"))
-     (when (member platform '("windows" "linux"))
+     (when (member platform '("windows" "linux" "macos"))
        ;; The driver's displayed JSON is obtained through native accessibility.
        ;; Compare all domain fields, not just a fingerprint or success flag.
        (define displayed
