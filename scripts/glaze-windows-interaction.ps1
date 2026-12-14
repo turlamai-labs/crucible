@@ -131,11 +131,13 @@ function Choose-NativePath($dialog,[string]$title,[string]$path) {
     Send-DialogKeys $dialog $title '%n'
     Send-DialogKeys $dialog $title '^a'
     Send-DialogKeys $dialog $title (Escape-DialogPath $path)
-    # Classic common dialogs expose the filename edit as ID 1001.
-    # Require exact readback before sending the one commit action.
+    # Common dialog UIA may expose the file-name combo as Pane 1148
+    # with its value in Name, rather than an Edit 1001 / ValuePattern.
+    # Both are observed native controls in the exact owned dialog.
     [void](Wait-For 'native filename readback' {
         foreach ($n in $dialog.FindAll($scope,$trueCondition)) {
-            if ($n.Current.AutomationId -ne '1001') { continue }
+            if ($n.Current.AutomationId -notin @('1001','1148')) { continue }
+            if ($n.Current.Name -ceq $path) { return $true }
             $p = $null
             if ($n.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern,[ref]$p) -and
                 $p.Current.Value -ceq $path) { return $true }

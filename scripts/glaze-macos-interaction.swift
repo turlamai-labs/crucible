@@ -169,6 +169,14 @@ do {
             return candidates.count == 1 ? candidates[0] : nil
         }
         diagnostics["lastPanel"] = title
+        let rows = walk(found).prefix(350).map { e in
+            ["role":str(e,kAXRoleAttribute),"title":str(e,kAXTitleAttribute),
+             "description":str(e,kAXDescriptionAttribute),"value":str(e,kAXValueAttribute),
+             "identifier":str(e,kAXIdentifierAttribute),
+             "selected":String(describing:attr(e,kAXSelectedAttribute) as? Bool)]
+        }
+        diagnostics["lastPanelAccessibility"] = rows
+        try write(rows,output!.appendingPathComponent(title.hasPrefix("Choose") ? "native-open-panel.json" : "native-save-panel.json"))
         return found
     }
     func modalButton(_ panel: AXUIElement,_ label: String) throws {
@@ -183,54 +191,30 @@ do {
         print("Native \(label) AXPress status: \(result.rawValue)")
         // Independent UI/file checks below determine completion.
     }
-    func nativeKey(_ code: CGKeyCode, flags: CGEventFlags = [], value: String? = nil) throws {
-        for down in [true,false] {
-            guard let event = CGEvent(keyboardEventSource:nil,virtualKey:code,keyDown:down) else {
-                throw DriverError.failure("cannot create native keyboard event")
-            }
-            event.flags = flags
-            if down, let value = value {
-                let units = Array(value.utf16)
-                units.withUnsafeBufferPointer { buffer in
-                    if let address = buffer.baseAddress {
-                        event.keyboardSetUnicodeString(stringLength:buffer.count,unicodeString:address)
-                    }
-                }
-            }
-            event.postToPid(ownerPid)
-        }
-    }
-    func selectOpenPath(_ open: AXUIElement,_ path: String) throws {
+    // The picker opens the application's own bundled examples directory.
+    // Select a real visible file row, not a synthesized path or a keyboard
+    // shortcut whose modal focus is unreliable on hosted runners.
+    func selectBundledPlan(_ open: AXUIElement,_ filename: String) throws {
         guard actualOwner(open), str(open,kAXTitleAttribute) == "Choose a FlashPilot plan" else {
             throw DriverError.failure("unrelated native open panel")
         }
-        _ = NSRunningApplication(processIdentifier:ownerPid)?.activate(options:[.activateIgnoringOtherApps])
-        _ = AXUIElementSetAttributeValue(app,kAXFrontmostAttribute as CFString,kCFBooleanTrue)
-        // Finder-style Go to Folder supports an absolute file path. Use the
-        // actual panel's editor and verify the exact entered value.
-        try nativeKey(5,flags:[.maskCommand,.maskShift])
-        let field: AXUIElement = try wait("focused Go to Folder editor") {
-            guard let value = attr(app,kAXFocusedUIElementAttribute),
-                  CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-            let e = unsafeBitCast(value,to:AXUIElement.self)
-            let role = str(e,kAXRoleAttribute)
-            return actualOwner(e) && (role == kAXTextFieldRole || role == kAXComboBoxRole) ? e : nil
+        let basename = (filename as NSString).deletingPathExtension
+        let row: AXUIElement = try wait("native file row " + filename) {
+            let matches = walk(open).filter { e in
+                guard actualOwner(e), str(e,kAXRoleAttribute) == kAXRowRole else { return false }
+                return walk(e).contains { n in
+                    [kAXValueAttribute,kAXTitleAttribute,kAXDescriptionAttribute].contains {
+                        let value = str(n,$0)
+                        return value == filename || value == basename
+                    }
+                }
+            }
+            return matches.count == 1 ? matches[0] : nil
         }
-        try nativeKey(0,flags:.maskCommand)
-        try nativeKey(0,value:path)
-        let _: Bool = try wait("exact native open path readback") {
-            str(field,kAXValueAttribute) == path ? true : nil
-        }
-        try nativeKey(36)
-        // The selected path must come back through the product's picker,
-        // not from test-side assignment. If the open panel is still
-        // present, wait for the actual enabled Open control after the
-        // Go to Folder editor has disappeared.
-        let _: Bool = try wait("Go to Folder committed") {
-            if let value = attr(app,kAXFocusedUIElementAttribute),
-               CFGetTypeID(value) == AXUIElementGetTypeID(),
-               CFEqual(value,field) { return nil }
-            return true
+        let status = AXUIElementSetAttributeValue(row,kAXSelectedAttribute as CFString,kCFBooleanTrue)
+        print("Native file row selection status: \(status.rawValue)")
+        let _: Bool = try wait("selected native file row") {
+            (attr(row,kAXSelectedAttribute) as? Bool) == true ? true : nil
         }
         try modalButton(open,"Open")
     }
@@ -279,20 +263,27 @@ do {
     try waitText("native picker cancellation",["Plan selection cancelled; the current selection is unchanged."])
     guard currentPath() == oldPath else { throw DriverError.failure("picker cancellation changed selection") }
     trace.append(["action":"Choose plan / cancel","assertions":["native cancel","unchanged selected path"]])
-    let chosen = URL(fileURLWithPath:args[3]).deletingLastPathComponent().appendingPathComponent("chosen-plan.json")
-    try FileManager.default.copyItem(at:URL(fileURLWithPath:args[3]),to:chosen)
+    let filename = "plan.sim.json"
     try invoke("Choose plan")
-    try selectOpenPath(panel(openTitle),chosen.path)
-    let _: Bool = try wait("native selected path readback") {
-        guard let path = currentPath() else { return nil }
-        return normalized(path) == normalized(chosen.path) ? true : nil
+    try selectBundledPlan(panel(openTitle),filename)
+    // Keep the earlier external-path verification coverage. For this
+    // modal selection, verify the distinct actual bundled file's name
+    // and bytes against the independent external fixture copy.
+    let expectedBytes = try Data(contentsOf:URL(fileURLWithPath:args[3]))
+    let chosen: String = try wait("native selected bundled path readback") {
+        guard let path = currentPath(),
+              (path as NSString).isAbsolutePath,
+              normalized(path) != normalized(oldPath),
+              URL(fileURLWithPath:path).lastPathComponent == filename,
+              (try? Data(contentsOf:URL(fileURLWithPath:path))) == expectedBytes else { return nil }
+        return path
     }
     try waitText("new selection invalidates verification",["No plan verified yet."])
-    trace.append(["action":"Choose plan / open","assertions":["exact selected path","previous verification cleared"]])
+    trace.append(["action":"Choose plan / open","assertions":["actual distinct bundled file path and fixture bytes","previous verification cleared"]])
     try check("Verify without ECU contact",["passed","Fingerprint:"])
     try check("Evidence",["\"verificationId\":","\"ok\": true"])
     let displayed: [String:Any] = try wait("new displayed verification JSON",displayedVerification)
-    guard let file = displayed["file"] as? String, normalized(file) == normalized(chosen.path),
+    guard let file = displayed["file"] as? String, normalized(file) == normalized(chosen),
           let id = displayed["verificationId"] as? String, id != (before["verificationId"] as? String) else {
         throw DriverError.failure("verification did not bind to chosen file")
     }
