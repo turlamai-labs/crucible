@@ -129,9 +129,12 @@ def choose_dialog_path(window_id, title, path):
     entry = wait_for("focused native location entry", focused_entry)
     if native_dialog(title) != window_id:
         raise AssertionError("native dialog changed before path input")
-    subprocess.run(["xdotool", "key", "--clearmodifiers", "ctrl+a"], check=True, timeout=5)
-    subprocess.run(["xdotool", "type", "--clearmodifiers", "--", str(path)],
-                   check=True, timeout=10)
+    # GTK's location entry can preserve an autocompleted suffix even
+    # after Ctrl+A + synthetic typing. Set the actual native editable
+    # control through AT-SPI, then require exact independent readback.
+    editable = entry.queryEditableText()
+    if not editable.setTextContents(str(path)):
+        raise AssertionError("native location entry rejected text")
     wait_for("exact native location readback", lambda: text(entry) == str(path))
     if native_dialog(title) != window_id:
         raise AssertionError("native dialog changed before path submission")
