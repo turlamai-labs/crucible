@@ -9,6 +9,17 @@
 (define-runtime-path version-file "../VERSION")
 (define-runtime-path evidence "../.glaze/acceptance/packaged")
 (define args (vector->list (current-command-line-arguments)))
+(define prototype-css (build-path root "design" "prototype" "shared.css"))
+(define packaged-css (build-path root "host" "web" "shared.css"))
+(unless (and (file-exists? prototype-css)
+             (file-exists? packaged-css)
+             (bytes=? (file->bytes prototype-css) (file->bytes packaged-css)))
+  (error 'package-smoke "host UI tokens drifted from design/prototype/shared.css"))
+(define node (find-executable-path "node"))
+(unless node (error 'package-smoke "Node.js is required to syntax-check the packaged UI controller"))
+(unless (zero? (system*/exit-code node "--check"
+                                 (path->string (build-path root "host" "web" "app.js"))))
+  (error 'package-smoke "host/web/app.js failed Node.js syntax validation"))
 (define platform (case (system-type 'os) [(unix) "linux"] [(windows) "windows"] [(macosx) "macos"] [else "unsupported"]))
 (define interactive? (equal? args (list (string-append "--interactive-" platform))))
 (unless (or (null? args) (and interactive? (not (equal? platform "unsupported"))))
@@ -114,7 +125,7 @@
    (define report (call-with-input-file (build-path evidence "native-report.json") read-json))
    (define checks (hash-ref report 'checks))
    (unless (and (equal? (hash-ref report 'hardware) "simulator-only")
-                (= (length checks) 20)
+                (= (length checks) 22)
                 (andmap (lambda (c) (eq? #t (hash-ref c 'passed #f))) checks)
                 (positive? (file-size (build-path evidence "bench.png"))))
      (error 'package-smoke "missing or failed packaged evidence"))
@@ -126,13 +137,16 @@
                            'launchWorkingDirectory "empty"
                            'scope "staged-source-isolation; build-time engine collection remains installed")
                    out)))
-   (displayln "[package-smoke] relocated packaged executable: all 20 checks passed")
+   (displayln "[package-smoke] relocated packaged executable: all 22 checks passed")
    (when interactive?
      ;; Normal production launch, no test-only flag. Copy a separate user
      ;; plan outside the deleted build source to exercise explicit path entry.
      (define user-plans (build-path tmp "user-plans"))
      (copy-directory/files (build-path root "examples") user-plans)
      (define plan (build-path user-plans "plan.sim.json"))
+     (define invalid-plan (string->path (string-append (path->string plan) ".invalid")))
+     (call-with-output-file invalid-plan #:exists 'truncate/replace
+       (lambda (out) (display "[]" out)))
      (define interaction (build-path evidence (string-append platform "-interaction")))
      (when (directory-exists? interaction) (delete-directory/files interaction))
      (make-directory* interaction)
@@ -194,8 +208,22 @@
              (lambda ()
                (stop-native! child))))))
      (define trace (call-with-input-file (build-path interaction "interaction-trace.json") read-json))
+     (define expected-actions (if (member platform '("windows" "linux")) 16 9))
      (unless (and (eq? #t (hash-ref trace 'completed #f))
-                  (= 6 (length (hash-ref trace 'actions '()))))
+                  (= expected-actions (length (hash-ref trace 'actions '()))))
        (error 'package-smoke "incomplete native interaction trace"))
-     (printf "[package-smoke] six native ~a accessibility actions verified~n" platform)))
+     (when (member platform '("windows" "linux"))
+       ;; The driver's displayed JSON is obtained through native accessibility.
+       ;; Compare all domain fields, not just a fingerprint or success flag.
+       (define displayed
+         (call-with-input-file (build-path interaction "displayed-verification.json") read-json))
+       (define exported
+         (call-with-input-file (build-path interaction "packaged-verification.json") read-json))
+       (unless (and (equal? (hash-ref exported 'schema #f) "flashpilot.verification/v1")
+                    (equal? (hash-ref exported 'mode #f) "offline-verification")
+                    (eq? (hash-ref exported 'ecuContacted #t) #f)
+                    (equal? (hash-ref exported 'verification #f)
+                            (hash-remove displayed 'verificationId)))
+         (error 'package-smoke "native export differs from the displayed verification")))
+     (printf "[package-smoke] ~a native ~a accessibility actions verified~n" expected-actions platform)))
  (lambda () (remove-disposable-tree! tmp)))

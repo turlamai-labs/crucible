@@ -96,6 +96,10 @@
                                (eq? #f (hash-ref bad-save 'ok #t))
                                (equal? (hash-ref (hash-ref bad-save 'error (hasheq)) 'code #f)
                                        "invalid-args")))
+                 (define-values (picker-denied-status _picker-denied)
+                   (call-route port #f "/api/plan/choose" #:body (hasheq)))
+                 (record! "unauthenticated-plan-picker-denied"
+                          (regexp-match? #rx#" 401 " picker-denied-status))
                  (check-route port token "/api/health" #f "simulator-health"
                               (lambda (d) (and (eq? #t (hash-ref d 'ok #f))
                                                (equal? (hash-ref d 'carrier #f) "glaze")
@@ -126,6 +130,16 @@
                               (lambda (d) (and (eq? #f (hash-ref d 'ok #t))
                                                (equal? (hash-ref (hash-ref d 'error (hasheq)) 'kind #f)
                                                        "plan-unreadable"))))
+                 (define invalid-plan (build-path evidence-dir "invalid-plan.json"))
+                 (call-with-output-file invalid-plan #:exists 'truncate/replace
+                   (lambda (out) (display "[]" out)))
+                 (check-route port token "/api/plan/verify"
+                              (hasheq 'planPath (path->string invalid-plan))
+                              "invalid-plan-recovery"
+                              (lambda (d) (and (eq? #f (hash-ref d 'ok #t))
+                                               (equal? (hash-ref (hash-ref d 'error (hasheq)) 'kind #f)
+                                                       "plan-invalid"))))
+                 (delete-file invalid-plan)
                  ;; An old verification ID must be rejected without a dialog,
                  ;; and without exposing a caller-chosen destination.
                  (check-route port token "/api/evidence/save-verification"
@@ -162,6 +176,7 @@
                          (hasheq 'method "POST" 'path "/api/fixtures/catalog")
                          (hasheq 'method "POST" 'path "/api/fixtures/verify")
                          (hasheq 'method "POST" 'path "/api/plan/verify")
+                         (hasheq 'method "POST" 'path "/api/plan/choose")
                          (hasheq 'method "POST" 'path "/api/evidence/save-verification")
                          (hasheq 'method "POST" 'path "/api/simulator/execute")))
                  (define actual-routes
@@ -188,6 +203,6 @@
   (lambda (out) (write-json (hasheq 'scope "desktop-executable-window-and-loopback-api-smoke"
                                     'hardware "simulator-only"
                                     'checks (reverse checks)) out)))
-(unless (and (= (length checks) 20)
+(unless (and (= (length checks) 22)
              (andmap (lambda (c) (hash-ref c 'passed)) checks))
   (error 'verify "Glaze native window / API smoke failed")))

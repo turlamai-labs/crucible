@@ -9,7 +9,7 @@ A focused flashing workflow: an AGPL engine for CI and agent automation, a resid
 
 ## Start here
 
-The AGPL engine, CLI and MCP remain free, including CI use under the existing licence. Validated official engineering assets are planned; no paid edition is on sale. The development desktop host uses Glaze on macOS, Windows and Linux. Its complete interactive flashing journey is not yet qualified; real ECU programming remains an operator CLI task. The published archive set does not imply every adapter, ECU or bus has been qualified.
+The AGPL engine, CLI and MCP remain free, including CI use under the existing licence. Validated official engineering assets are planned; no paid edition is on sale. The Glaze desktop preview now provides simulator readiness, bundled/local JSON plan selection, offline verification and a read-only verification-evidence view. Native file/save dialog qualification and the complete flashing journey remain in progress; desktop flashing is disabled. Real ECU programming remains an operator-controlled CLI task. The published archive set does not imply every adapter, ECU or bus has been qualified.
 
 [Installation, first use, privacy, backup and recovery](docs/USER-GUIDE.md) · [简体中文](docs/USER-GUIDE.zh-CN.md)
 

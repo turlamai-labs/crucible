@@ -29,7 +29,7 @@ var trace: [[String:Any]] = []
 var diagnostics: [String:Any] = [:]
 func save() throws {
     guard let output = output else { return }
-    try write(["platform":"macos","scope":"packaged bench and verify page","completed":trace.count == 6,"actions":trace],output.appendingPathComponent("interaction-trace.json"))
+    try write(["platform":"macos","scope":"packaged bench, plan verification and evidence views","completed":trace.count == 9,"actions":trace],output.appendingPathComponent("interaction-trace.json"))
     try write(diagnostics,output.appendingPathComponent("process-diagnostics.json"))
     if let frame = frame {
         try write(walk(frame).prefix(300).map { e in
@@ -128,14 +128,18 @@ do {
         guard AXUIElementSetAttributeValue(field,kAXValueAttribute as CFString,value as CFString) == .success else { throw DriverError.failure("AXValue input failed") }
         let _: Bool = try wait("entered plan path") { str(field,kAXValueAttribute) == value ? true : nil }
     }
-    try check("Refresh status",["FlashPilot sim-ecu","\"ready\": true"])
+    try check("Refresh status",["FlashPilot sim-ecu","Ready · simulator","Simulator status refreshed."])
     try check("Validate bench",["transport.alive","\"passed\": true"])
     try check("Read simulated DTCs",["\"dtcs\":","\"ok\": true"])
-    try check("Verify without ECU contact",["Enter a plan path."])
+    try check("Plans",["Bundled plans","plan.sim.json"])
+    try check("Verify without ECU contact",["passed","Fingerprint:"])
     try enter(args[3] + ".missing")
     try check("Verify without ECU contact",["plan-unreadable"])
+    try enter(args[3] + ".invalid")
+    try check("Verify without ECU contact",["plan-invalid"])
     try enter(args[3])
-    try check("Verify without ECU contact",["\"fingerprint\":","\"ok\": true","\"segments\": 1"])
+    try check("Verify without ECU contact",["passed","Fingerprint:"])
+    try check("Evidence",["\"verificationId\":","\"ok\": true"])
     try save()
 } catch {
     try? save()

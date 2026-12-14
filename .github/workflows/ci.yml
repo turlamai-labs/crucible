@@ -2,10 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'migration/**']
     tags: ['v*']
   pull_request:
-    branches: [main]
+    branches: [main, 'migration/**']
   workflow_dispatch:
 
 concurrency:
