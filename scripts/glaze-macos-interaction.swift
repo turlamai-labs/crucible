@@ -191,30 +191,37 @@ do {
         print("Native \(label) AXPress status: \(result.rawValue)")
         // Independent UI/file checks below determine completion.
     }
-    // The picker opens the application's own bundled examples directory.
-    // Select a real visible file row, not a synthesized path or a keyboard
-    // shortcut whose modal focus is unreliable on hosted runners.
-    func selectBundledPlan(_ open: AXUIElement,_ filename: String) throws {
+    // AppKit column view exposes filenames as selectable AXTextFields
+    // inside AXBrowser, not AXRows. List view can expose AXRows.
+    func selectLocalPlan(_ open: AXUIElement,_ filename: String) throws {
         guard actualOwner(open), str(open,kAXTitleAttribute) == "Choose a FlashPilot plan" else {
             throw DriverError.failure("unrelated native open panel")
         }
         let basename = (filename as NSString).deletingPathExtension
-        let row: AXUIElement = try wait("native file row " + filename) {
-            let matches = walk(open).filter { e in
-                guard actualOwner(e), str(e,kAXRoleAttribute) == kAXRowRole else { return false }
-                return walk(e).contains { n in
-                    [kAXValueAttribute,kAXTitleAttribute,kAXDescriptionAttribute].contains {
-                        let value = str(n,$0)
-                        return value == filename || value == basename
-                    }
-                }
+        func filenameMatches(_ e: AXUIElement) -> Bool {
+            [kAXValueAttribute,kAXTitleAttribute,kAXDescriptionAttribute].contains {
+                let value = str(e,$0)
+                return value == filename || value == basename
             }
-            return matches.count == 1 ? matches[0] : nil
         }
-        let status = AXUIElementSetAttributeValue(row,kAXSelectedAttribute as CFString,kCFBooleanTrue)
-        print("Native file row selection status: \(status.rawValue)")
-        let _: Bool = try wait("selected native file row") {
-            (attr(row,kAXSelectedAttribute) as? Bool) == true ? true : nil
+        let item: AXUIElement = try wait("native file item " + filename) {
+            let items = walk(open)
+            let browsers = items.filter { str($0,kAXRoleAttribute) == "AXBrowser" }
+            let fields = browsers.flatMap { walk($0) }.filter {
+                actualOwner($0) && str($0,kAXRoleAttribute) == kAXTextFieldRole &&
+                    filenameMatches($0) && attr($0,kAXSelectedAttribute) != nil
+            }
+            if fields.count == 1 { return fields[0] }
+            let rows = items.filter { e in
+                actualOwner(e) && str(e,kAXRoleAttribute) == kAXRowRole &&
+                    walk(e).contains(where: filenameMatches)
+            }
+            return rows.count == 1 ? rows[0] : nil
+        }
+        let status = AXUIElementSetAttributeValue(item,kAXSelectedAttribute as CFString,kCFBooleanTrue)
+        print("Native file item selection status: \(status.rawValue)")
+        let _: Bool = try wait("selected native file item") {
+            (attr(item,kAXSelectedAttribute) as? Bool) == true ? true : nil
         }
         try modalButton(open,"Open")
     }
@@ -263,23 +270,24 @@ do {
     try waitText("native picker cancellation",["Plan selection cancelled; the current selection is unchanged."])
     guard currentPath() == oldPath else { throw DriverError.failure("picker cancellation changed selection") }
     trace.append(["action":"Choose plan / cancel","assertions":["native cancel","unchanged selected path"]])
-    let filename = "plan.sim.json"
+    // Stage a distinct user file in the actual native starting directory.
+    // The application still opens the real panel and returns the selected
+    // path; no test-only product route or mocked picker is involved.
+    let filename = "chosen-plan.json"
+    let localDirectory = URL(fileURLWithPath:args[5],isDirectory:true)
+    let chosen = localDirectory.appendingPathComponent(filename).path
+    let source = URL(fileURLWithPath:args[3])
+    try FileManager.default.copyItem(at:source,to:URL(fileURLWithPath:chosen))
+    try FileManager.default.copyItem(at:source.deletingLastPathComponent().appendingPathComponent("fw.bin"),
+                                     to:localDirectory.appendingPathComponent("fw.bin"))
     try invoke("Choose plan")
-    try selectBundledPlan(panel(openTitle),filename)
-    // Keep the earlier external-path verification coverage. For this
-    // modal selection, verify the distinct actual bundled file's name
-    // and bytes against the independent external fixture copy.
-    let expectedBytes = try Data(contentsOf:URL(fileURLWithPath:args[3]))
-    let chosen: String = try wait("native selected bundled path readback") {
-        guard let path = currentPath(),
-              (path as NSString).isAbsolutePath,
-              normalized(path) != normalized(oldPath),
-              URL(fileURLWithPath:path).lastPathComponent == filename,
-              (try? Data(contentsOf:URL(fileURLWithPath:path))) == expectedBytes else { return nil }
-        return path
+    try selectLocalPlan(panel(openTitle),filename)
+    let _: Bool = try wait("native selected local path readback") {
+        guard let path = currentPath() else { return nil }
+        return normalized(path) == normalized(chosen) ? true : nil
     }
     try waitText("new selection invalidates verification",["No plan verified yet."])
-    trace.append(["action":"Choose plan / open","assertions":["actual distinct bundled file path and fixture bytes","previous verification cleared"]])
+    trace.append(["action":"Choose plan / open","assertions":["exact selected local file path","previous verification cleared"]])
     try check("Verify without ECU contact",["passed","Fingerprint:"])
     try check("Evidence",["\"verificationId\":","\"ok\": true"])
     let displayed: [String:Any] = try wait("new displayed verification JSON",displayedVerification)
