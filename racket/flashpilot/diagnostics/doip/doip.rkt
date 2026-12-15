@@ -158,11 +158,25 @@
 ;; cooperative UDS cancellation. A DoIP peer may keep the TCP socket open
 ;; without sending a complete frame; a blocking port read would otherwise
 ;; prevent the flash engine from observing its cancel token.
-(define (read-chunk! in cancel poll-seconds)
+;; A deadline covers the entire frame, not each TCP fragment. Keep the
+;; default unbounded reader for the server and existing diagnostic path.
+(define (check-frame-wait! cancel deadline)
+  (when (cancel-token-cancelled? cancel)
+    (raise (make-cancelled-error)))
+  (when (and deadline (>= (current-inexact-monotonic-milliseconds) deadline))
+    (doip-error "DoIP frame receive deadline expired.")))
+
+(define (read-chunk! in cancel poll-seconds [deadline #f])
   (let loop ()
+    (check-frame-wait! cancel deadline)
+    (define wait-seconds
+      (if deadline
+          (min poll-seconds
+               (/ (max 0 (- deadline (current-inexact-monotonic-milliseconds))) 1000.0))
+          poll-seconds))
     (define ready
       (sync/timeout
-       poll-seconds
+       wait-seconds
        (handle-evt in (lambda (_) 'input))
        (handle-evt (cancel-evt cancel) (lambda (_) 'cancel))))
     (cond
@@ -179,8 +193,9 @@
 
 (define (make-frame-reader in)
   (define buffer-box (box #f)) ; pending bytes or #f
-  (lambda (cancel [poll-seconds 0.02])
+  (lambda (cancel [poll-seconds 0.02] [deadline #f])
     (let loop ()
+      (check-frame-wait! cancel deadline)
       (define pending (unbox buffer-box))
       (define decode-input (or pending '()))
       (cond
@@ -192,7 +207,7 @@
         [(> (length decode-input) (* 16 1024))
          (doip-error "DoIP receive buffer exhausted.")]
         [else
-         (define chunk (read-chunk! in cancel poll-seconds))
+         (define chunk (read-chunk! in cancel poll-seconds deadline))
          (set-box! buffer-box (append decode-input chunk))
          (loop)]))))
 
@@ -229,7 +244,12 @@
   (set-box! (doip-client-connected-box c) #f))
 
 ;; Connects TCP, then performs the routing activation handshake.
-(define (doip-client-connect! c host [port doip-port] #:cancel [cancel #f])
+(define (doip-client-connect! c host [port doip-port]
+                              #:cancel [cancel #f]
+                              #:activation-timeout-ms [activation-timeout-ms 5000])
+  (unless (exact-positive-integer? activation-timeout-ms)
+    (raise-argument-error 'doip-client-connect! "exact-positive-integer?" activation-timeout-ms))
+  (check-frame-wait! cancel #f)
   (with-client-mutex
    c
    (lambda ()
@@ -241,7 +261,11 @@
          (set-box! (doip-client-reader-box c) (make-frame-reader in))
          (write-frame! out (make-doip-frame-routing-activation-request
                             (doip-client-tester-address c)) cancel)
-         (define response ((unbox (doip-client-reader-box c)) cancel))
+         ;; Start the response budget after the activation request is sent.
+         ;; Timeout is a protocol failure, not a replayable link drop.
+         (define deadline (+ (current-inexact-monotonic-milliseconds) activation-timeout-ms))
+         (define response
+           ((unbox (doip-client-reader-box c)) cancel 0.02 deadline))
          (unless (= (doip-frame-type response) pt-routing-activation-response)
            (doip-error
             (format "Unexpected routing activation response type ~a." (doip-frame-type response))))
@@ -806,6 +830,40 @@
     (for ([req (in-list '((#x22) (#x22 #xFD) (#x31 1 #xFF 0)
                           (#x34 0) (#x36 1 0) (#x11 1) (#x27 1)))])
       (check-false (doip-replay-safe-request? req))))
+  (test-case "routing activation frame deadline applies to empty and partial reads"
+    (for ([prefix (in-list (list #"" (bytes #x02 #xFD #x00 #x06)))])
+      (define-values (in out) (make-pipe))
+      (define reader (make-frame-reader in))
+      (define result (box 'pending))
+      (write-bytes prefix out)
+      (flush-output out)
+      (define worker
+        (thread
+         (lambda ()
+           (with-handlers ([exn:fail:doip?
+                            (lambda (e) (set-box! result (exn-message e)))])
+             (reader #f 0.02 (+ (current-inexact-monotonic-milliseconds) 50))
+             (set-box! result 'unexpected-frame)))))
+      (dynamic-wind
+        void
+        (lambda ()
+          (check-not-false (sync/timeout 2 worker))
+          (check-equal? (unbox result) "DoIP frame receive deadline expired."))
+        (lambda ()
+          (unless (thread-dead? worker) (kill-thread worker))
+          (close-output-port out)
+          (close-input-port in)))))
+  (test-case "complete activation frame still succeeds inside its deadline"
+    (define expected (doip-frame pt-routing-activation-response '(0 0 0 0 #x10)))
+    (define reader (make-frame-reader (open-input-bytes (list->bytes (doip-frame->bytes expected)))))
+    (check-equal? (reader #f 0.02 (+ (current-inexact-monotonic-milliseconds) 2000)) expected))
+  (test-case "pre-cancelled connect fails before opening TCP"
+    (define c (make-doip-client #x0E00 #x0E10))
+    (define token (make-cancel-token))
+    (cancel-token! token)
+    (check-exn exn:flashpilot:cancelled?
+               (lambda () (doip-client-connect! c "127.0.0.1" #:cancel token)))
+    (check-false (doip-client-connected? c)))
   (test-case "frame reader cooperatively cancels while a TCP frame is incomplete"
     (define-values (in out) (make-pipe))
     (define frame-bytes (list->bytes (doip-frame->bytes (doip-frame #x0001 '()))))
