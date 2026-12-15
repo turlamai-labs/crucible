@@ -324,51 +324,67 @@
 
 ;; UDP vehicle discovery: loopback unicast first (simulators bind loopback
 ;; only), then LAN broadcast; every valid answer inside the window returns.
+(define (check-discovery-cancel! cancel)
+  (when (cancel-token-cancelled? cancel)
+    (raise (make-cancelled-error))))
+
+;; Wait only while no datagram is available, using the remaining discovery
+;; budget and cooperative cancellation. Avoid a tight udp-receive!* loop.
+(define (wait-discovery-input! seconds cancel)
+  (when (sync/timeout seconds (cancel-evt cancel))
+    (raise (make-cancelled-error)))
+  (check-discovery-cancel! cancel))
+
 (define (doip-client-discover [window-ms 500] #:cancel [cancel #f])
-  ;; Every leg is best-effort: a host without a broadcast route, no free
-  ;; port or a blocked socket still yields an empty discovery result
-  ;; instead of a hard error — hardened beyond the C# original, which let
-  ;; the SocketException surface.
+  (check-discovery-cancel! cancel)
   (define sock
     (with-handlers ([exn:fail? (lambda (_) #f)])
       (define s (udp-open-socket))
-      (udp-bind! s #f 0)
-      s))
-  (define request (list->bytes (doip-frame->bytes (make-doip-frame-vehicle-identification-request))))
-  (when sock
-    (with-handlers ([exn:fail? (lambda (_) (void))])
-      (udp-send-to sock "127.0.0.1" doip-port request))
-    (with-handlers ([exn:fail? (lambda (_) (void))])
-      (udp-send-to sock "255.255.255.255" doip-port request)))
-
-  (define identities '())
-  (define deadline (+ (now-millis) window-ms))
-  (define receive-buffer (make-bytes 2048))
-  (let loop ()
-    (when (and sock (< (now-millis) deadline))
-      ;; udp-receive!* yields (len hostname port) here; the shared buffer
-      ;; carries the datagram.
-      (define-values (len hostname port*)
-        (with-handlers ([exn:fail? (lambda (_) (values 0 #f 0))])
-          (udp-receive!* sock receive-buffer)))
-      (cond
-        [(and len (> len 0))
-         (define decoded
-           (with-handlers ([exn:fail:doip? (lambda (_) #f)])
-             (doip-try-decode (bytes->list (subbytes receive-buffer 0 len)))))
-         (when (and decoded
-                    (= (doip-frame-type (car decoded)) pt-vehicle-identification-response)
-                    (>= (length (doip-frame-payload (car decoded))) 21))
-           (define payload (doip-frame-payload (car decoded)))
-           (define vin
-             (string-trim (bytes->string/latin-1 (list->bytes (take payload 17))) #px"[\0 ]+"))
-           (define logical (bytes-u16-be payload 17))
-           (set! identities
-                 (cons (doip-vehicle-identity vin logical hostname) identities)))
-         (loop)]
-        [else (loop)])))
-  (udp-close sock)
-  (reverse identities))
+      (with-handlers ([exn? (lambda (e) (udp-close s) (raise e))])
+        (udp-bind! s #f 0)
+        s)))
+  (cond
+    [(not sock) '()]
+    [else
+     (dynamic-wind
+       void
+       (lambda ()
+         (define request (list->bytes (doip-frame->bytes (make-doip-frame-vehicle-identification-request))))
+         (for ([host (in-list '("127.0.0.1" "255.255.255.255"))])
+           (check-discovery-cancel! cancel)
+           (with-handlers ([exn:fail? (lambda (_) (void))])
+             (udp-send-to sock host doip-port request)))
+         (define identities '())
+         (define deadline (+ (current-inexact-monotonic-milliseconds) window-ms))
+         (define receive-buffer (make-bytes 2048))
+         (let loop ()
+           (check-discovery-cancel! cancel)
+           (define remaining (- deadline (current-inexact-monotonic-milliseconds)))
+           (when (> remaining 0)
+             (define-values (len hostname port*)
+               (with-handlers ([exn:fail? (lambda (_) (values 0 #f 0))])
+                 (udp-receive!* sock receive-buffer)))
+             (cond
+               [(and len (> len 0))
+                (define decoded
+                  (with-handlers ([exn:fail:doip? (lambda (_) #f)])
+                    (doip-try-decode (bytes->list (subbytes receive-buffer 0 len)))))
+                (when (and decoded
+                           (= (doip-frame-type (car decoded)) pt-vehicle-identification-response)
+                           (>= (length (doip-frame-payload (car decoded))) 21))
+                  (define payload (doip-frame-payload (car decoded)))
+                  (define vin
+                    (string-trim (bytes->string/latin-1 (list->bytes (take payload 17))) #px"[\0 ]+"))
+                  (define logical (bytes-u16-be payload 17))
+                  (set! identities
+                        (cons (doip-vehicle-identity vin logical hostname) identities)))]
+               [else
+                (wait-discovery-input!
+                 (min 0.02 (/ (max 0 (- deadline (current-inexact-monotonic-milliseconds))) 1000.0))
+                 cancel)])
+             (loop)))
+         (reverse identities))
+       (lambda () (udp-close sock)))]))
 
 ;; ----------------------------------------------------------------------------
 ;; SimulatedDoipServer: answers UDP discovery, accepts one routing
@@ -840,6 +856,31 @@
         (close-output-port out)
         (close-input-port in)
         (unless (sync/timeout 0 finished) (kill-thread worker)))))
+  (test-case "pre-cancelled discovery does not open or broadcast"
+    (define cancel (make-cancel-token))
+    (cancel-token! cancel)
+    (check-exn exn:flashpilot:cancelled?
+               (lambda () (doip-client-discover 500 #:cancel cancel))))
+  (test-case "idle discovery wait is cancellable"
+    (define cancel (make-cancel-token))
+    (define result (box 'pending))
+    (define worker
+      (thread
+       (lambda ()
+         (with-handlers ([exn:flashpilot:cancelled?
+                          (lambda (_) (set-box! result 'cancelled))])
+           (wait-discovery-input! 5 cancel)
+           (set-box! result 'unexpected-timeout)))))
+    (dynamic-wind
+      void
+      (lambda ()
+        (cancel-token! cancel)
+        (check-not-false (sync/timeout 1 worker))
+        (check-equal? (unbox result) 'cancelled))
+      (lambda ()
+        (unless (thread-dead? worker) (kill-thread worker)))))
+  (test-case "idle discovery wait without a token completes"
+    (wait-discovery-input! 0 #f))
   (test-case "disconnect closes ports even before activation succeeds"
     (define c (make-doip-client #x0E00 #x0E10))
     (define in (open-input-bytes #""))
