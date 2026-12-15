@@ -86,7 +86,10 @@
                      'error (exn-message e)))])
        (plan-choice-result
         (pick-file #:title "Choose a FlashPilot plan"
-                   #:directory examples-dir
+                   ;; Bundled Racket resources need not be a browsable
+                   ;; OS directory after packaging. The catalog owns them;
+                   ;; the native picker is for files on the local disk.
+                   #:directory (current-directory)
                    #:filters '(("Flash plan" "*.json")))))]))
 
 (define-api-routes api
