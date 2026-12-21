@@ -27,7 +27,7 @@
                       (set! events (cons (cons name (string->jsexpr payload)) events)))])
       (string->jsexpr
        (domain:flash-plan (path->string (build-path examples "plan.sim.json"))))))
-  (check-equal? (hash-ref report 'schema) "flashpilot.report/v1")
+  (check-equal? (hash-ref report 'schema) "crucible.report/v1")
   (check-true (hash-ref report 'ok))
   (check-equal? (hash-ref report 'transport) "sim-uds (embedded bench)")
   (check-true (positive? (length (hash-ref report 'steps))))
@@ -38,11 +38,11 @@
     (string->jsexpr (domain:flash-plan
                      (path->string (build-path examples "missing-simulator-plan.json")))))
   (check-false (hash-ref failed 'ok))
-  (check-equal? (hash-ref failed 'schema) "flashpilot.report/v1")
+  (check-equal? (hash-ref failed 'schema) "crucible.report/v1")
   (check-equal? (hash-ref failed 'steps) '()))
 
 (module+ test
-  (define mismatched (make-temporary-file "flashpilot-mismatch-~a.json"))
+  (define mismatched (make-temporary-file "crucible-mismatch-~a.json"))
   (dynamic-wind
     void
     (lambda ()

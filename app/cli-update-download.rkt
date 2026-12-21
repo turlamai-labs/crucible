@@ -33,7 +33,7 @@
      (define dir (path->complete-path output-directory))
      (define asset (update-candidate-artifact candidate))
      (define name
-       (format "flashpilot-~a-~a-~a.zip"
+       (format "crucible-~a-~a-~a.zip"
                (update-manifest-version (update-candidate-manifest candidate))
                platform architecture))
      (define target (build-path dir name))
@@ -45,12 +45,12 @@
        void
        (lambda ()
          (parameterize-break #f
-           (set! staging (make-temporary-file "flashpilot-download-~a" 'directory dir)))
+           (set! staging (make-temporary-file "crucible-download-~a" 'directory dir)))
          (define staged (build-path staging "verified.zip"))
          (transfer (update-artifact-url asset) staged
                    #:size (update-artifact-size asset)
                    #:sha256 (update-artifact-sha256 asset)
-                   #:maximum-bytes flashpilot-update-artifact-byte-limit
+                   #:maximum-bytes crucible-update-artifact-byte-limit
                    #:on-progress progress)
          ;; Recheck before publication and never replace a destination that
          ;; appeared while transfer was in progress.
@@ -87,18 +87,18 @@
   (define pub (datum->pk-key (pk-key->datum signer 'rkt-public) 'rkt-public))
   (define payload #"synthetic zip bytes")
   (define digest (bytes->hex-string (sha256-bytes payload)))
-  (define url "https://github.com/turlamai/flashpilot/releases/download/v0.2.0/flashpilot-0.2.0-linux-x64.zip")
+  (define url "https://github.com/turlamai/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip")
   (define asset (update-artifact 'linux 'x64 url digest (bytes-length payload) 'zip '() 'cli))
   (define manifest
-    (update-manifest flashpilot-update-application-id "0.2.0" 2 'stable
+    (update-manifest crucible-update-application-id "0.2.0" 2 'stable
                      "2026-11-01T00:00:00Z" "0.0.0" #f #f 100 (list asset)))
   (define (sign [key signer] [m manifest])
     (define out (open-output-bytes))
     (write-signed-manifest m key "test" out)
     (get-output-bytes out))
-  (define dir (make-temporary-file "flashpilot-download-test-~a" 'directory))
+  (define dir (make-temporary-file "crucible-download-test-~a" 'directory))
   (define calls 0)
-  (define target (build-path dir "flashpilot-0.2.0-linux-x64.zip"))
+  (define target (build-path dir "crucible-0.2.0-linux-x64.zip"))
   (define (transfer-for data #:before [before void])
     (lambda (source dest #:size size #:sha256 sha #:maximum-bytes max #:on-progress progress)
       (set! calls (add1 calls))

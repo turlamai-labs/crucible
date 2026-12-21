@@ -24,13 +24,13 @@ jobs:
           fetch-depth: 0
       - name: Validate approval, version and signing configuration
         env:
-          RELEASE_APPROVED: ${{ vars.FLASHPILOT_STABLE_RELEASE_APPROVED }}
+          RELEASE_APPROVED: ${{ vars.CRUCIBLE_STABLE_RELEASE_APPROVED }}
           UPDATE_ED25519_PRIVATE_KEY_B64: ${{ secrets.UPDATE_ED25519_PRIVATE_KEY_B64 }}
           UPDATE_ED25519_PUBLIC_KEY_B64: ${{ vars.UPDATE_ED25519_PUBLIC_KEY_B64 }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$RELEASE_APPROVED" == true ]] || { echo "::error::FLASHPILOT_STABLE_RELEASE_APPROVED must be true"; exit 1; }
+          [[ "$RELEASE_APPROVED" == true ]] || { echo "::error::CRUCIBLE_STABLE_RELEASE_APPROVED must be true"; exit 1; }
           for name in UPDATE_ED25519_PRIVATE_KEY_B64 UPDATE_ED25519_PUBLIC_KEY_B64; do
             [[ -n "${!name:-}" ]] || { echo "::error::$name is missing"; exit 1; }
           done
@@ -75,6 +75,6 @@ jobs:
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git tag -a "$tag" "$GITHUB_SHA" -m "FlashPilot $tag"
+          git tag -a "$tag" "$GITHUB_SHA" -m "Crucible $tag"
           git push origin "refs/tags/$tag"
           gh workflow run release.yml --ref "$tag" --repo "$GH_REPO"

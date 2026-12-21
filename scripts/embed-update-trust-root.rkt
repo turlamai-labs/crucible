@@ -22,4 +22,4 @@
     (displayln "(provide embedded-update-public-key-der embedded-update-key-id)" out)
     (write (list 'define 'embedded-update-public-key-der raw) out)
     (newline out)
-    (displayln "(define embedded-update-key-id \"flashpilot-release-2026\")" out)))
+    (displayln "(define embedded-update-key-id \"crucible-release-2026\")" out)))

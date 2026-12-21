@@ -1,6 +1,6 @@
 name: Pages
 
-# Deploys flashpilot.jrtx.site from site/ (bilingual product homepage)
+# Deploys crucible.jrtx.site from site/ (bilingual product homepage)
 # plus the user guide (docs/guide.html, staged in as /guide.html).
 # Pages must be enabled with the "GitHub Actions" build type.
 on:

@@ -113,7 +113,7 @@
   (unless (and (semver<? minimum version)
                (or (eq? previous 'null) (and (version? previous) (semver<? previous version))))
     (error 'cli-manifest "invalid version bounds"))
-  ;; FlashPilot publishes stable releases only.
+  ;; Crucible publishes stable releases only.
   (field h 'channel (lambda (v) (equal? v "stable")))
   (unless (regexp-match? #px"^[0-9]+[.][0-9]+[.][0-9]+(?:[+][0-9A-Za-z.-]+)?$" version)
     (error 'cli-manifest "stable channel requires a stable version"))

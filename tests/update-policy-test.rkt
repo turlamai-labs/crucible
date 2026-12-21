@@ -15,14 +15,14 @@
 (define signer (generate-private-key 'eddsa '((curve ed25519))))
 (define wrong-signer (generate-private-key 'eddsa '((curve ed25519))))
 (define pub (datum->pk-key (pk-key->datum signer 'rkt-public) 'rkt-public))
-(define key-id "flashpilot-test-2026")
+(define key-id "crucible-test-2026")
 (define canonical-url
-  "https://github.com/turlamai/flashpilot/releases/download/v0.2.0/flashpilot-0.2.0-linux-x64.zip")
+  "https://github.com/turlamai/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip")
 (define cli-asset
   (update-artifact 'linux 'x64 canonical-url (make-string 64 #\a)
                    100000 'zip '() 'cli))
 (define feed
-  (update-manifest flashpilot-update-application-id "0.2.0" 2 'stable
+  (update-manifest crucible-update-application-id "0.2.0" 2 'stable
                    "2026-11-01T00:00:00Z" "0.0.0"
                    #f #t 100 (list cli-asset)))
 (define (signed manifest [key signer] [id key-id])
@@ -47,7 +47,7 @@
            (lambda () (preview real-feed #:key-id "")))
 (check-exn #rx"metadata exceeds byte limit"
            (lambda ()
-             (preview (make-bytes (add1 flashpilot-update-manifest-byte-limit) 42))))
+             (preview (make-bytes (add1 crucible-update-manifest-byte-limit) 42))))
 (define candidate (preview real-feed))
 (check-true (update-candidate? candidate))
 (check-equal? (update-artifact-component
@@ -73,9 +73,9 @@
 ;; foreign GitHub owner, wrong archive, or query/fragment-bearing path.
 (for ([url (in-list
             (list
-             "https://github.com/turlamai/flashpilot/releases/latest/download/flashpilot-linux-x64.zip"
-             "https://github.com/other/flashpilot/releases/download/v0.2.0/flashpilot-0.2.0-linux-x64.zip"
-             "https://github.com/turlamai/flashpilot/releases/download/v0.2.0/flashpilot-0.2.0-linux-x64.exe"
+             "https://github.com/turlamai/crucible/releases/latest/download/crucible-linux-x64.zip"
+             "https://github.com/other/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip"
+             "https://github.com/turlamai/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.exe"
              (string-append canonical-url "?download=1")
              (string-append canonical-url "#fragment")))])
   (define altered
@@ -95,7 +95,7 @@
              (preview (signed (struct-copy update-manifest feed
                                 [artifacts
                                  (list (struct-copy update-artifact cli-asset
-                                        [size (add1 flashpilot-update-artifact-byte-limit)]))])))))
+                                        [size (add1 crucible-update-artifact-byte-limit)]))])))))
 
 ;; An independently constructed schema-1 payload (not the new serializer)
 ;; proves the existing wire contract can still be consumed.
@@ -109,7 +109,7 @@
           'sha256 (make-string 64 #\a) 'size 100000
           'installer "zip" 'arguments '() 'component "cli"))
 (define fixture
-  (hasheq 'schema 1 'application_id "site.jrtx.flashpilot" 'version "0.2.0"
+  (hasheq 'schema 1 'application_id "site.jrtx.crucible" 'version "0.2.0"
           'build 2 'channel "stable" 'published_at "2026-11-01T00:00:00Z"
           'minimum_version "0.0.0" 'previous_version 'null
           'rollback_allowed #f 'rollout 100 'artifacts (list fixture-asset)))
@@ -123,4 +123,4 @@
            (lambda () (preview (fixture-bytes (hash-set fixture 'unexpected #t)))))
 (check-false (preview (fixture-bytes (hash-set fixture 'artifacts (list (hash-remove fixture-asset 'component))))))
 
-(displayln "FlashPilot signed CLI update preview tests passed")
+(displayln "Crucible signed CLI update preview tests passed")

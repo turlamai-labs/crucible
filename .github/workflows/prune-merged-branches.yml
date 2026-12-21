@@ -1,4 +1,4 @@
-# Branch hygiene for FlashPilot only. Uses GitHub's per-repository token;
+# Branch hygiene for Crucible only. Uses GitHub's per-repository token;
 # cannot delete branches in a different repository. Deliberately conservative.
 name: Prune safely merged topic branches
 

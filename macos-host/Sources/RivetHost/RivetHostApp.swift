@@ -178,7 +178,7 @@ final class AppModel: ObservableObject {
     @Published var remoteFlashResult = ""
 
     init() {
-        let env = ProcessInfo.processInfo.environment["FLASHPILOT_SIM_DOIP_PORT"]
+        let env = ProcessInfo.processInfo.environment["CRUCIBLE_SIM_DOIP_PORT"]
         self.targetPort = env ?? "13400"
     }
 
@@ -401,7 +401,7 @@ final class AppModel: ObservableObject {
         let formatter = ISO8601DateFormatter()
         let capturedAt = formatter.string(from: Date())
         let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("FlashPilot", isDirectory: true)
+            .appendingPathComponent("Crucible", isDirectory: true)
             .appendingPathComponent("evidence", isDirectory: true)
         guard let directory = support else {
             evidencePath = "Application Support is unavailable; evidence was not written."
@@ -414,9 +414,9 @@ final class AppModel: ObservableObject {
             let stampFormatter = DateFormatter()
             stampFormatter.dateFormat = "yyyy-MM-dd-HHmmss-SSS"
             let stamp = stampFormatter.string(from: Date())
-            let url = directory.appendingPathComponent("flashpilot-evidence-\(stamp).json")
+            let url = directory.appendingPathComponent("crucible-evidence-\(stamp).json")
             var payload: [String: Any] = [
-                "product": target?.product ?? "FlashPilot",
+                "product": target?.product ?? "Crucible",
                 "version": target?.version ?? RivetGeneratedConfig.version,
                 "capturedAt": capturedAt,
                 "verification": Self.parsedJSON(verification.rawJSON),

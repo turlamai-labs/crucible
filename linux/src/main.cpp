@@ -300,7 +300,7 @@ void on_activate(GtkApplication* app, gpointer) {
     return;
   }
   auto* window = gtk_application_window_new(app);
-  gtk_window_set_title(GTK_WINDOW(window), "FlashPilot");
+  gtk_window_set_title(GTK_WINDOW(window), "Crucible");
   gtk_window_set_default_size(GTK_WINDOW(window), 640, 720);
 
   auto* root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 16);
@@ -308,7 +308,7 @@ void on_activate(GtkApplication* app, gpointer) {
   gtk_widget_set_margin_bottom(root, 24);
   gtk_widget_set_margin_start(root, 32);
   gtk_widget_set_margin_end(root, 32);
-  auto* title = gtk_label_new("FlashPilot");
+  auto* title = gtk_label_new("Crucible");
   gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
   gtk_widget_add_css_class(title, "title-1");
   auto* subtitle = gtk_label_new("Agent-native ECU flashing cockpit");
@@ -358,7 +358,7 @@ void on_activate(GtkApplication* app, gpointer) {
                                  GTK_ACCESSIBLE_PROPERTY_LABEL, "Target host", -1);
   auto* port_entry = gtk_entry_new();
   {
-    const char* env_port = g_getenv("FLASHPILOT_SIM_DOIP_PORT");
+    const char* env_port = g_getenv("CRUCIBLE_SIM_DOIP_PORT");
     gtk_editable_set_text(GTK_EDITABLE(port_entry),
                           env_port != nullptr ? env_port : "13400");
   }
@@ -416,7 +416,7 @@ void on_shutdown(GApplication*, gpointer) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  auto* app = gtk_application_new("site.jrtx.flashpilot",
+  auto* app = gtk_application_new("site.jrtx.crucible",
                                   G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect(app, "activate", G_CALLBACK(on_activate), nullptr);
   g_signal_connect(app, "shutdown", G_CALLBACK(on_shutdown), nullptr);

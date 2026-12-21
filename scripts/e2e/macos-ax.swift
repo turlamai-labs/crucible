@@ -95,7 +95,7 @@ do {
 
     let application = AXUIElementCreateApplication(pid)
     diagnosticApplication = application
-    let window: AXUIElement = try waitFor("FlashPilot window") {
+    let window: AXUIElement = try waitFor("Crucible window") {
         (attribute(application, kAXWindowsAttribute) as? [AXUIElement])?.first
     }
     _ = AXUIElementSetAttributeValue(application, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
@@ -255,6 +255,6 @@ do {
     if let application = diagnosticApplication, let output = diagnosticOutput {
         try? writeJSON(snapshot(application), to: output.appendingPathComponent("accessibility-failure.json"))
     }
-    FileHandle.standardError.write(Data("FlashPilot macOS acceptance failed: \(error)\n".utf8))
+    FileHandle.standardError.write(Data("Crucible macOS acceptance failed: \(error)\n".utf8))
     exit(1)
 }

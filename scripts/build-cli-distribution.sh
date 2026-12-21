@@ -6,10 +6,10 @@ set -euo pipefail
 # root, while Unix/macOS produce bin/. Distribute into stage/bin on Windows
 # (not a post-distribution mv), so Racket's patched library lookup stays valid.
 if [ "${RUNNER_OS:-}" = "Windows" ]; then
-  exe="build/flashpilot.exe"
+  exe="build/crucible.exe"
   destination="stage/bin"
 else
-  exe="build/flashpilot"
+  exe="build/crucible"
   destination="stage"
 fi
 
@@ -22,8 +22,8 @@ raco distribute "$destination" "$exe"
 cp -R examples stage/examples
 
 if [ "${RUNNER_OS:-}" = "Windows" ]; then
-  test -f stage/bin/flashpilot.exe
-  test ! -e stage/flashpilot.exe
+  test -f stage/bin/crucible.exe
+  test ! -e stage/crucible.exe
 else
-  test -f stage/bin/flashpilot
+  test -f stage/bin/crucible
 fi

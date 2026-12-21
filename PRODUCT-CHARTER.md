@@ -1,4 +1,4 @@
-# FlashPilot 长期产品战略与开发契约
+# Crucible 长期产品战略与开发契约
 
 决策编号：2026-12-05-ethernet-first-agent-native。本文记录所有者与开发 Agent 已讨论确定的长期方向；它约束功能取舍、架构、原型、对外表述及开发优先级，而非发布承诺。当前交付与商业状态仍服从 AGENTS.md 及家族 PORTFOLIO.md。
 
@@ -38,7 +38,7 @@ GUI（Glaze 迁移按既有交付流程）/ CLI / MCP / SDK → Application Core
 
 ## 5. 长期相邻技术方向（不启动商业规划）
 
-未来可独立发展 Bootloader SDK、Secure Update / Secure Boot SDK、ECU 端 OTA SDK；优先自主研发的可移植 C 源码、可裁剪平台抽象、OEM 适配及可验证工程资产，避免无边界定制。当前仅为架构协同保留必要边界，不启动这些独立产品的开发工作流。可探索统一 ECU Update Specification，将上下位机内存布局、诊断、镜像、安全和验证配置关联起来。FlashPilot 支持第三方 Bootloader；配套 Bootloader 应可与符合规范的第三方工具互操作，不制造锁定。OTA 不扩张为通用云服务。
+未来可独立发展 Bootloader SDK、Secure Update / Secure Boot SDK、ECU 端 OTA SDK；优先自主研发的可移植 C 源码、可裁剪平台抽象、OEM 适配及可验证工程资产，避免无边界定制。当前仅为架构协同保留必要边界，不启动这些独立产品的开发工作流。可探索统一 ECU Update Specification，将上下位机内存布局、诊断、镜像、安全和验证配置关联起来。Crucible 支持第三方 Bootloader；配套 Bootloader 应可与符合规范的第三方工具互操作，不制造锁定。OTA 不扩张为通用云服务。
 
 **所有者补充决策（2026-12-05）：功能完成前不讨论、不设计、不实施商业模式、定价、收费机制、付费版本、商业授权方案、支付、订阅、试用或付费门禁；也不将其纳入 issue、milestone、架构预留或 PR 验收目标。** 先完成核心功能、真实硬件验证、稳定性与交付质量。功能成熟之后，仅在所有者另行明确提出时重新评估商业问题；不自动启动商业工作流。现行 AGPL、家族质量优先规则、发布签名、安全授权及知识产权边界保持不变；真实 ECU 的安全授权不是商业授权。不得使用雇主或客户保密资产，不虚称标准认证。
 

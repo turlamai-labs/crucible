@@ -1,6 +1,6 @@
 # Third-party notices
 
-FlashPilot builds on the components below. Each entry names where the
+Crucible builds on the components below. Each entry names where the
 component enters the shipped artifacts and the license it is distributed
 under; consult the upstream license files for full terms. The Rivet
 toolchain is a first-party TurLamAI project (MIT) consumed as a pinned
@@ -16,7 +16,7 @@ license and the Apache License 2.0, at your option; the Racket CS
 runtime system additionally embeds Chez Scheme, distributed under the
 Apache License 2.0 (per Racket's `LICENSE.txt`).
 
-FlashPilot's own payload — the `flashpilot` collection and the `app/`
+Crucible's own payload — the `crucible` collection and the `app/`
 entries — carries AGPL-3.0 (see `LICENSE`). No other third-party code
 is vendored into the release archives.
 
@@ -38,8 +38,8 @@ signature verification of its own (see
 
 ## Distribution rule
 
-Official FlashPilot releases are portable ZIP archives per OS/arch:
-each contains the FlashPilot AGPL-3.0 payload, the embedded Racket CS
+Official Crucible releases are portable ZIP archives per OS/arch:
+each contains the Crucible AGPL-3.0 payload, the embedded Racket CS
 runtime and the bundled example plans. Nothing else ships: no installer
 wizard, no background service, no third-party binaries. If a future
 release starts bundling any additional component, this notice must

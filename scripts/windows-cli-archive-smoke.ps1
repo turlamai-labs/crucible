@@ -6,19 +6,19 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $archivePath = (Resolve-Path -LiteralPath $Archive).Path
-$install = Join-Path ([System.IO.Path]::GetTempPath()) ("flashpilot-archive-smoke-" + [guid]::NewGuid().ToString('N'))
+$install = Join-Path ([System.IO.Path]::GetTempPath()) ("crucible-archive-smoke-" + [guid]::NewGuid().ToString('N'))
 
 try {
     # An unrelated temporary location catches paths that only happen to
     # work because the release runner still has the source tree installed.
     Expand-Archive -LiteralPath $archivePath -DestinationPath $install -Force
-    $exe = Join-Path $install 'bin/flashpilot.exe'
+    $exe = Join-Path $install 'bin/crucible.exe'
     $sample = Join-Path $install 'examples/plan.sim.json'
 
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        throw "Portable Windows archive must contain bin/flashpilot.exe"
+        throw "Portable Windows archive must contain bin/crucible.exe"
     }
-    if (Test-Path -LiteralPath (Join-Path $install 'flashpilot.exe')) {
+    if (Test-Path -LiteralPath (Join-Path $install 'crucible.exe')) {
         throw "Windows archive still contains the old root-level executable"
     }
     if (-not (Test-Path -LiteralPath $sample -PathType Leaf)) {

@@ -90,12 +90,12 @@
                 #:events event-bus
                 #:transport 'http
                 #:api-token #t
-                #:app-id "flashpilot"
-                #:title "FlashPilot"
+                #:app-id "crucible"
+                #:title "Crucible"
                 #:width 1200
                 #:height 800))
      (stop)]
-    [else (error 'flashpilot "expected no arguments or --verify OUTPUT-DIR")]))
+    [else (error 'crucible "expected no arguments or --verify OUTPUT-DIR")]))
 
 (module+ test
   (require rackunit)
@@ -115,7 +115,7 @@
                    (path->string (build-path examples-dir "plan.sim.json")))))
   (custodian-shutdown-all second-request)
   (check-true (hash-ref report 'ok))
-  (check-equal? (hash-ref report 'schema) "flashpilot.report/v1")
+  (check-equal? (hash-ref report 'schema) "crucible.report/v1")
   (check-true (pair? (hash-ref report 'steps)))
   (check-true (hash-ref (call-domain domain:bench-validate) 'ok))
 

@@ -8,8 +8,8 @@ mkdir -p "$output"
 [[ -n "$executable" && -x "$executable" ]]
 
 export HOME="$output/home-$$"
-export XDG_RUNTIME_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/flashpilot-acceptance-runtime-$$"
-export WAYLAND_DISPLAY=wayland-flashpilot-acceptance
+export XDG_RUNTIME_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/crucible-acceptance-runtime-$$"
+export WAYLAND_DISPLAY=wayland-crucible-acceptance
 export GDK_BACKEND=wayland
 export GTK_A11Y=atspi
 export NO_AT_BRIDGE=0
@@ -80,7 +80,7 @@ done
 [[ -n "$sim_port" ]] || { echo "simulated DoIP server did not report a port" >&2; echo "--- sim-server.log ---" >&2; cat "$output/sim-server.log" >&2 2>/dev/null || true; exit 1; }
 
 cd "$repo"
-FLASHPILOT_SIM_DOIP_PORT="$sim_port" "$executable" >"$output/application.log" 2>&1 &
+CRUCIBLE_SIM_DOIP_PORT="$sim_port" "$executable" >"$output/application.log" 2>&1 &
 app_pid=$!
 /usr/bin/python3 "$repo/scripts/e2e/linux-atspi.py" --output "$output"
 

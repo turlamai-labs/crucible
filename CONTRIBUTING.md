@@ -1,6 +1,6 @@
-# Contributing to FlashPilot
+# Contributing to Crucible
 
-Thank you for looking under the hood. FlashPilot is free software
+Thank you for looking under the hood. Crucible is free software
 (AGPL-3.0, see [LICENSE](LICENSE)): by submitting a pull request you
 agree your contribution is licensed under AGPL-3.0.
 
@@ -51,7 +51,7 @@ agree your contribution is licensed under AGPL-3.0.
 
 ```bash
 bash scripts/check-release-version.sh          # VERSION == CHANGELOG == rivet.rktd == info.rkt == backend == CLI
-raco test racket/flashpilot                    # engine contract tests
+raco test racket/crucible                    # engine contract tests
 raco test tests/cli-test.rkt                   # CLI identity contract (--version, exit codes)
 raco test tests/update-policy-test.rkt         # offline signed-update trust tests
 raco test tests/sign-cli-update-manifest-test.rkt
@@ -68,10 +68,10 @@ were able to build locally.
 
 ## Reporting issues
 
-Include: OS + version, FlashPilot version (`flashpilot --version`),
+Include: OS + version, Crucible version (`crucible --version`),
 install shape (release ZIP / source checkout), transport (sim / CAN /
 DoIP / LIN), the exact plan JSON (or the smallest reproducing one),
 and the full stdout JSON plus exit code. For flash failures, attach
-the `flashpilot.report/v1` report written by `--report` — it exists
+the `crucible.report/v1` report written by `--report` — it exists
 precisely so failures are diagnosable without the bench. Security
 issues go through [SECURITY.md](SECURITY.md), not public issues.

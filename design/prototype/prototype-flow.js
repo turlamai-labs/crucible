@@ -5,7 +5,7 @@
  const file=location.pathname.split('/').pop();let plan=read('plan','plan.sim.json');
  const runKey='flash-run-v2';
  const currentRun=()=>read(runKey,null);
- const report=()=>({schema:'flashpilot.prototype.report/v1',simulated:true,...(currentRun()||{plan:null,result:'not-run',steps:[]})});
+ const report=()=>({schema:'crucible.prototype.report/v1',simulated:true,...(currentRun()||{plan:null,result:'not-run',steps:[]})});
  const verified=()=>read('verified-plan',null)===read('plan','plan.sim.json')&&!/missing|pdx/.test(read('plan','plan.sim.json'));
  const selectPlan=value=>{if(value!==read('plan','plan.sim.json'))save('verified-plan',null);save('plan',value);};
  match('button',/Validate bench/,()=>modal('Bench validation','The simulated bench is ready. No real hardware was probed.',[],()=>go('plan.html'),'View plans'));
@@ -52,11 +52,11 @@
    }else $$('.runrow').forEach(r=>link(r,()=>modal(text($('.rid',r)),'Sample report record\n'+text(r)+'\nThe details below are a design sample of the failed run.')));
  }
  match('button',/^Re-run verify/,()=>go('plan.html'));
- match('button',/^Export/,()=>download('flashpilot-prototype-report.json',JSON.stringify(report(),null,2)));
+ match('button',/^Export/,()=>download('crucible-prototype-report.json',JSON.stringify(report(),null,2)));
  match('button',/^Copy report JSON/,()=>copy(JSON.stringify(report(),null,2)));
  match('button',/^Open folder/,()=>modal('Local report files','The prototype does not open system folders; use Export all to download the local demo report.'));
- match('button',/^Choose…/,b=>modal('Report directory','Records the interface preference only; nothing is written to that folder.',[{label:'Path',name:'path',required:true,value:read('directory','~/Bench/flashpilot-reports')}],d=>{save('directory',d.path);$('.pathbox',b.parentElement).textContent=d.path},'Save'));
- match('button',/^Reset to defaults/,()=>modal('Reset prototype preferences?',"Restores this prototype's settings; demo reports are kept.",[],()=>{save('dark',false);save('directory','~/Bench/flashpilot-reports');location.reload()},'Reset'));
+ match('button',/^Choose…/,b=>modal('Report directory','Records the interface preference only; nothing is written to that folder.',[{label:'Path',name:'path',required:true,value:read('directory','~/Bench/crucible-reports')}],d=>{save('directory',d.path);$('.pathbox',b.parentElement).textContent=d.path},'Save'));
+ match('button',/^Reset to defaults/,()=>modal('Reset prototype preferences?',"Restores this prototype's settings; demo reports are kept.",[],()=>{save('dark',false);save('directory','~/Bench/crucible-reports');location.reload()},'Reset'));
  if(file==='settings.html'){P.choices('.seg');P.switches('.toggle');}
- document.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229||e.target.closest('input,textarea,select,dialog,[contenteditable]')||document.querySelector('dialog[open]')||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const routes=['bench','plan','confirm','evidence'];if(/^[1-4]$/.test(e.key))go(routes[+e.key-1]+'.html');if(e.key==='?')modal('Keyboard shortcuts','1–4: switch section\nV: verify plan\nF: open confirm\nE: download demo report\nEsc: cancel confirm');if(e.key==='v')go('plan.html');if(e.key==='f')go('confirm.html');if(e.key==='e')download('flashpilot-prototype-report.json',JSON.stringify(report(),null,2));});
+ document.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229||e.target.closest('input,textarea,select,dialog,[contenteditable]')||document.querySelector('dialog[open]')||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const routes=['bench','plan','confirm','evidence'];if(/^[1-4]$/.test(e.key))go(routes[+e.key-1]+'.html');if(e.key==='?')modal('Keyboard shortcuts','1–4: switch section\nV: verify plan\nF: open confirm\nE: download demo report\nEsc: cancel confirm');if(e.key==='v')go('plan.html');if(e.key==='f')go('confirm.html');if(e.key==='e')download('crucible-prototype-report.json',JSON.stringify(report(),null,2));});
 })();

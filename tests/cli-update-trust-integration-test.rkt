@@ -11,7 +11,7 @@
 
 (define-runtime-path root "..")
 (define racket-exe (find-system-path 'exec-file))
-(define sandbox (make-temporary-file "flashpilot-trust-test-~a" 'directory))
+(define sandbox (make-temporary-file "crucible-trust-test-~a" 'directory))
 (define app (build-path sandbox "app"))
 (define scripts (build-path sandbox "scripts"))
 (define cli (build-path app "cli.rkt"))
@@ -20,7 +20,7 @@
 (define feed (build-path sandbox "manifest.json"))
 (define output (build-path sandbox "downloads"))
 (define key-env #"UPDATE_ED25519_PUBLIC_KEY_B64")
-(define key-id "flashpilot-release-2026")
+(define key-id "crucible-release-2026")
 (crypto-factories (list libcrypto-factory))
 (define signer (generate-private-key 'eddsa '((curve ed25519))))
 (define other (generate-private-key 'eddsa '((curve ed25519))))
@@ -31,9 +31,9 @@
 (define os (platform-symbol))
 (define arch (architecture-symbol))
 (define (manifest version)
-  (define url (format "https://github.com/turlamai/flashpilot/releases/download/v~a/flashpilot-~a-~a-~a.zip"
+  (define url (format "https://github.com/turlamai/crucible/releases/download/v~a/crucible-~a-~a-~a.zip"
                       version version os arch))
-  (update-manifest flashpilot-update-application-id version 1 'stable
+  (update-manifest crucible-update-application-id version 1 'stable
                    "2026-11-01T00:00:00Z" "0.0.0" #f #f 100
                    (list (update-artifact os arch url (make-string 64 #\a) 123 'zip '() 'cli))))
 (define (write-feed! key version [id key-id])
@@ -135,7 +135,7 @@
     (write-feed! signer next "wrong-id")
     (check-rejected check-args "update_rejected")
     (call-with-output-file feed #:exists 'truncate/replace
-      (lambda (out) (write-bytes (make-bytes (add1 flashpilot-update-manifest-byte-limit) 65) out)))
+      (lambda (out) (write-bytes (make-bytes (add1 crucible-update-manifest-byte-limit) 65) out)))
     (check-rejected check-args "update_rejected")
     (check-rejected download-args "update_rejected")
     (call-with-output-file feed #:exists 'truncate/replace
@@ -157,7 +157,7 @@
     (define build (build-path sandbox "build"))
     (define stage (build-path sandbox "stage"))
     (define relocated (build-path sandbox "relocated distribution"))
-    (define exe-name (if windows? "flashpilot.exe" "flashpilot"))
+    (define exe-name (if windows? "crucible.exe" "crucible"))
     (define exe (build-path build exe-name))
     (make-directory build)
     (make-directory stage)

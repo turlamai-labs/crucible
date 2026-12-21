@@ -1,7 +1,7 @@
 #lang racket/base
 
-;; FlashPilot Studio backend — the Racket domain core serving the native
-;; shells. FlashPilot's value, on Rivet: one typed RPC surface
+;; Crucible Studio backend — the Racket domain core serving the native
+;; shells. Crucible's value, on Rivet: one typed RPC surface
 ;; over the flashing engine, plans, readiness and evidence.
 
 (require
@@ -13,14 +13,14 @@
          racket/path
          racket/string)
 
-(require flashpilot/core/contracts
-         flashpilot/diagnostics/flash/engine
-         flashpilot/diagnostics/flash/report
-         flashpilot/diagnostics/channels/sim-uds-channel
-         flashpilot/diagnostics/doip/doip
-         flashpilot/diagnostics/flash/plans
-         flashpilot/diagnostics/flash/validation
-         flashpilot/diagnostics/uds/protocol)
+(require crucible/core/contracts
+         crucible/diagnostics/flash/engine
+         crucible/diagnostics/flash/report
+         crucible/diagnostics/channels/sim-uds-channel
+         crucible/diagnostics/doip/doip
+         crucible/diagnostics/flash/plans
+         crucible/diagnostics/flash/validation
+         crucible/diagnostics/uds/protocol)
 
 (provide current-domain-event-sink current-fixtures-directory domain:bench-status
          domain:bench-validate
@@ -56,11 +56,11 @@
 
 (define (domain:bench-status)
   (jsexpr->string
-   (hasheq 'product "FlashPilot"
+   (hasheq 'product "Crucible"
            'version "0.2.0"
            'mode "simulator"
            'transport "sim-uds"
-           'ecu "FlashPilot sim-ecu v1.0.4"
+           'ecu "Crucible sim-ecu v1.0.4"
            'fixtures (or (bundled-fixtures-dir) 'null)
            'ready #t)))
 
@@ -76,7 +76,7 @@
                          'severity "error"
                          'summary "Simulated ECU answers UDS requests.")))))
 
-;; Plan verification without ECU contact. Mirrors the CLI (`flashpilot
+;; Plan verification without ECU contact. Mirrors the CLI (`crucible
 ;; validate`/`verify`): segment files resolve relative to the plan's own
 ;; directory, structural lint runs on file-backed segments, and the
 ;; fingerprint gate is checked against expectedFingerprint. Every expected
@@ -107,12 +107,12 @@
       (file->string plan-path)))
   (define hardening
     (with-handlers ([exn:verify-abort? raise]
-                    [exn:flashpilot:validation?
+                    [exn:crucible:validation?
                      (lambda (e) (verify-abort "plan-invalid" (exn-message e)))])
       (read-flash-plan-json text)))
   (define loaded
     (with-handlers
-        ([exn:flashpilot:validation?
+        ([exn:crucible:validation?
           (lambda (e)
             (define message (exn-message e))
             (if (string-prefix? message "Flash plan segment file not found")
@@ -192,7 +192,7 @@
                        (lambda (step)
                          (publish-domain-event! 'plan-progress
                                       (jsexpr->string (flash-step-summary->jsexpr step))))))
-  ;; The hosts receive the full flashpilot.report/v1 shape — what the CLI
+  ;; The hosts receive the full crucible.report/v1 shape — what the CLI
   ;; --report writes to disk is what the GUI surfaces, so a report is one
   ;; JSON dump away from traceability.
   (define report-ctx
@@ -201,7 +201,7 @@
    (flash-report->jsexpr report-ctx hardening plan* result)))
 
 (define (report-error-shape plan-path message [transport "sim-uds (embedded bench)"])
-  (hasheq 'schema "flashpilot.report/v1"
+  (hasheq 'schema "crucible.report/v1"
           'startedAt (utc-now)
           'durationMs 0
           'ok #f
@@ -225,7 +225,7 @@
         (lambda (e)
           (define execution (exn:fail:flash-execution e))
           (jsexpr->string
-           (hasheq 'schema "flashpilot.report/v1"
+           (hasheq 'schema "crucible.report/v1"
                    'startedAt 'null
                    'durationMs (uds-flash-result-duration-ms execution)
                    'ok (uds-flash-result-ok execution)
@@ -261,7 +261,7 @@
         parsed)))
   (define host (hash-ref doc 'host #f))
   (define-values (port tester ecu reconnect-attempts reconnect-delay)
-    (with-handlers ([exn:flashpilot:validation?
+    (with-handlers ([exn:crucible:validation?
                      (lambda (e) (verify-abort "connection-invalid" (exn-message e)))])
       (define (number-field key default minimum maximum #:radix [radix 10])
         (parse-doip-integer (hash-ref doc key default) key minimum maximum #:radix radix))
@@ -302,7 +302,7 @@
         (lambda (e)
           (define execution (exn:fail:flash-execution e))
           (jsexpr->string
-           (hasheq 'schema "flashpilot.report/v1"
+           (hasheq 'schema "crucible.report/v1"
                    'startedAt 'null
                    'durationMs (uds-flash-result-duration-ms execution)
                    'ok (uds-flash-result-ok execution)

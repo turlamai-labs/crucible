@@ -39,7 +39,7 @@ jobs:
           variant: CS
           version: '9.3'
       - name: Install package
-        run: raco pkg install --auto --name flashpilot --link racket
+        run: raco pkg install --auto --name crucible --link racket
       - name: Compile standalone domain before installing desktop frameworks
         run: raco make app/domain.rkt
       - name: Install carrier-independent CLI update dependencies (pinned Waybill)
@@ -69,7 +69,7 @@ jobs:
       - name: Test MCP real ECU safety boundary (hardware-free)
         run: raco test app/mcp.rkt
       - name: Test (UDS/ISO-TP/flash plans/DTC/providers)
-        run: raco test racket/flashpilot
+        run: raco test racket/crucible
       - name: Offline signed CLI update trust tests (no release secrets)
         run: raco test tests/update-policy-test.rkt
       - name: Offline authenticated CLI download and publication tests
@@ -108,7 +108,7 @@ jobs:
           variant: CS
           version: '9.3'
       - name: Install CLI engine
-        run: raco pkg install --auto --name flashpilot --link racket
+        run: raco pkg install --auto --name crucible --link racket
       - name: Install carrier-independent CLI update dependencies (pinned Waybill)
         run: raco pkg install --auto --no-docs --skip-installed crypto 'https://github.com/turlamai/waybill.git#9aee43188f6a6e3e2178e728d69cbf51aeb0dad4'
       - name: Build the same portable CLI staging used by release
@@ -116,7 +116,7 @@ jobs:
         run: bash scripts/build-cli-distribution.sh
       - name: Archive with the release ZIP procedure
         shell: pwsh
-        run: Compress-Archive -Path stage/* -DestinationPath flashpilot-ci-windows-x64.zip
+        run: Compress-Archive -Path stage/* -DestinationPath crucible-ci-windows-x64.zip
       - name: Extract away from checkout and exercise the bundled runtime
         shell: pwsh
-        run: '& scripts/windows-cli-archive-smoke.ps1 -Archive flashpilot-ci-windows-x64.zip'
+        run: '& scripts/windows-cli-archive-smoke.ps1 -Archive crucible-ci-windows-x64.zip'

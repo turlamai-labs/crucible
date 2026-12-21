@@ -36,7 +36,7 @@
   (check-equal? (hash-ref j 'ok) #t (format "~a must report ok" argv))
   (check-equal? (hash-ref j 'version) expected-version
                 (format "~a must report the VERSION file's version" argv))
-  (check-equal? (hash-ref j 'product) "FlashPilot"))
+  (check-equal? (hash-ref j 'product) "Crucible"))
 
 (check-identity '("--version"))
 (check-identity '("-v"))
@@ -44,7 +44,7 @@
 
 ;; Wrong fingerprints and overlapping ranges must fail before any transport.
 (define (check-rejected doc)
-  (define tmp (make-temporary-file "flashpilot-preflight-~a.json"))
+  (define tmp (make-temporary-file "crucible-preflight-~a.json"))
   (dynamic-wind
     void
     (lambda ()
