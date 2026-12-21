@@ -2,7 +2,7 @@
 
 (require json rackunit racket/match racket/path racket/file
          rivet/backend rivet/protocol
-         flashpilot/diagnostics/doip/doip)
+         crucible/diagnostics/doip/doip)
 
 (define test-directory
   (or (current-load-relative-directory) (current-directory)))
@@ -62,7 +62,7 @@
    (define-values (status status-error) (call-rpc "bench-status"))
    (check-false status-error)
    (define status-json (string->jsexpr status))
-   (check-equal? (hash-ref status-json 'product) "FlashPilot")
+   (check-equal? (hash-ref status-json 'product) "Crucible")
    (check-equal? (hash-ref status-json 'ready) #t)
    (check-equal? (hash-ref status-json 'mode) "simulator")
    (check-true (hash-has-key? status-json 'fixtures))
@@ -105,7 +105,7 @@
    (check-equal? (map (lambda (s) (hash-ref s 'step)) (hash-ref flashed-json 'steps))
                  (list "identity" "diagnostic-session" "security-access" "erase"
                        "download" "verify" "ecu-reset"))
-   (check-equal? (hash-ref flashed-json 'schema) "flashpilot.report/v1")
+   (check-equal? (hash-ref flashed-json 'schema) "crucible.report/v1")
    (check-true (string? (hash-ref flashed-json 'startedAt)))
    (check-equal? (hash-ref flashed-json 'transport) "sim-uds (embedded bench)")
    ;; plan-progress events streamed the audited steps live, in order.
@@ -139,7 +139,7 @@
    (check-false remote-error)
    (define remote-json (string->jsexpr remote-flash))
    (check-equal? (hash-ref remote-json 'ok) #t)
-   (check-equal? (hash-ref remote-json 'schema) "flashpilot.report/v1")
+   (check-equal? (hash-ref remote-json 'schema) "crucible.report/v1")
    (check-equal? (hash-ref remote-json 'transport)
                  (string-append "doip 127.0.0.1:" (number->string remote-port)))
    (check-equal? (map (lambda (s) (hash-ref s 'step)) (hash-ref remote-json 'steps))
@@ -157,7 +157,7 @@
    (check-equal? (hash-ref (hash-ref unreadable-json 'error) 'kind) "plan-unreadable")
 
    ;; verify-plan: structurally invalid plan -> plan-invalid.
-   (define invalid-path (make-temporary-file "flashpilot-invalid-~a.json"))
+   (define invalid-path (make-temporary-file "crucible-invalid-~a.json"))
    (with-output-to-file invalid-path
      (lambda ()
        (write-string

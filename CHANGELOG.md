@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to FlashPilot are documented here.
+All notable changes to Crucible are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is SemVer.
 
 ## [Unreleased]
@@ -19,6 +19,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   vendor-confidential reference ECU over plain Ethernet; the support
   matrix gains an honest `hardware-in-loop verified` level scoped to
   the reproduced adapter/ECU class (issue #4 gate).
+
+### Changed
+
+- **Renamed from FlashPilot to Crucible.** The product, the Racket
+  package (`crucible`), the application identifiers
+  (`com.turlamai.crucible`, `site.jrtx.crucible`), the release assets
+  (`crucible-<version>-<platform>-<arch>.zip`) and the project site
+  (`crucible.jrtx.site`) all carry the new name; the icon is now a
+  crucible instead of a lightning bolt. Existing v0.2.0 installs will
+  not see updates under the new identifier because the published update
+  manifest is keyed by the old application id — reinstall from the
+  new release to continue receiving updates.
 
 ### Fixed
 
@@ -45,7 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   declarations now keep the plan value.
 - **TransferData sequence numbers cycle 1..255** — the counter
   previously ran past one byte and crashed on any image over ~260 KiB.
-- **`FLASHPILOT_WIRE_TRACE=1` request/response tracing** —
+- **`CRUCIBLE_WIRE_TRACE=1` request/response tracing** —
   response-level tracing in `uds-require-positive` plus request traces
   for generic routine steps: the bench evidence loop that surfaced the
   issues above.
@@ -55,7 +67,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   step, and all three hosts render a live timeline while the flash runs
   instead of freezing until the final JSON.
 - **Report-shaped flash results** — the desktop hosts receive the full
-  `flashpilot.report/v1` shape for every flash (schema, UTC start,
+  `crucible.report/v1` shape for every flash (schema, UTC start,
   transport, fingerprint and gate records, audited steps): what the CLI
   `--report` writes to disk is what the GUI surfaces, so a report is one
   JSON dump away from traceability.
@@ -63,7 +75,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   (host, port, reconnect attempts; Flash over DoIP): the new
   `flash-plan-remote` RPC drives the same audited workflow over real
   TCP, with the reconnect policy and report shaping identical to the
-  CLI. A new `flashpilot sim-server` command starts a standalone
+  CLI. A new `crucible sim-server` command starts a standalone
   simulated DoIP entity that resets away its TCP link and refuses
   connections for a window — the packaged-GUI acceptance on all three
   platforms now flashes over DoIP against that resetting ECU, exercising
@@ -73,13 +85,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Changed
 
-- The simulated ECU identifies itself as `FlashPilot sim-ecu v1.0.4`; the
+- The simulated ECU identifies itself as `Crucible sim-ecu v1.0.4`; the
   retired bench brand no longer appears in the identity string, the bench
   status surface or the manual (issue #30).
 
 ### Fixed
 
-- The Windows standalone CLI ZIP now executes `bin/flashpilot.exe` instead of
+- The Windows standalone CLI ZIP now executes `bin/crucible.exe` instead of
   the Racket-distribute default of a root-level executable (issue #10).
   Building directly into `stage/bin` preserves Racket's Windows DLL lookup;
   CI extracts the actual ZIP into a fresh directory and verifies CLI commands,
@@ -96,8 +108,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   (issue #30). `verify` and the bench `verify-plan` surface the configured
   expectations; `examples/plan.sim.json` gates on the simulated ECU's
   `0xFD00` "ready" DID.
-- **Flash reports** — `flashpilot flash <plan> --report <path>` writes the
-  run as a `flashpilot.report/v1` JSON evidence artifact: UTC start,
+- **Flash reports** — `crucible flash <plan> --report <path>` writes the
+  run as a `crucible.report/v1` JSON evidence artifact: UTC start,
   transport, audited steps with timings, identity/fingerprint gate records
   and the outcome. Failed attempts write the same report; stdout JSON is
   unchanged.
@@ -159,10 +171,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   physical safety event is never blindly retried. A plan never measures
   with a fake: no provider, no enforcement (issue #44).
 
-- **Support matrix as code** — `flashpilot transports --json` emits every
+- **Support matrix as code** — `crucible transports --json` emits every
   transport/adapter subset with an explicit evidence level
   (`ci-simulated` / `implemented-unverified` / `planned`) from
-  `flashpilot/diagnostics/support-matrix.rkt`; PCAN FD and hardware LIN
+  `crucible/diagnostics/support-matrix.rkt`; PCAN FD and hardware LIN
   are labeled planned, and a hardware-in-loop level awaits a versioned
   adapter + reference-ECU reproduction report (issue #4 gate).
 - **Recovery semantics documented** — `docs/support-matrix.md` (bilingual)
@@ -174,7 +186,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   validated distribution as the planned paid tier.
 
 - **UDS over LIN (simulated)** — `--transport lin` plus
-  `flashpilot/diagnostics/isotp/lin-{tp,endpoint}.rkt` and
+  `crucible/diagnostics/isotp/lin-{tp,endpoint}.rkt` and
   `channels/lin-uds-channel.rkt`: ISO 17987-3 style diagnostic framing
   (0x3C/0x3D, NAD + PCI, 6-byte windows, master-paced, no flow control).
   The full flash workflow runs against the simulated ECU over LIN in CI.
@@ -192,17 +204,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   FD in CI.
 
 - **ODX import (subset)** — `odx-import` command plus
-  `flashpilot/diagnostics/flash/odx`: `.odx`/`.odx-f`/`.pdx` into flash
+  `crucible/diagnostics/flash/odx`: `.odx`/`.odx-f`/`.pdx` into flash
   plans (MEMORY-SEGMENT ranges, inline base64 DATA, DATAFILE references).
   Everything outside the subset is reported in `issues`, never dropped.
   CDD/VFD remain out of scope by design.
 - **Plan validation lint** — `validate` command plus
-  `flashpilot/diagnostics/flash/validation`: segment overlap (error),
+  `crucible/diagnostics/flash/validation`: segment overlap (error),
   empty segments (warning), gaps (warning), missing data/file (error);
   `flash` refuses plans with validation errors.
 - **MCP server** — `app/mcp.rkt`: stdio JSON-RPC 2.0 exposing
-  `flashpilot_validate`, `flashpilot_flash`, `flashpilot_request`,
-  `flashpilot_udid` and `flashpilot_odx_import` to coding agents;
+  `crucible_validate`, `crucible_flash`, `crucible_request`,
+  `crucible_udid` and `crucible_odx_import` to coding agents;
   `scripts/mcp-smoke.rkt` gates the surface in CI.
 
 ## [0.1.0] - 2026-10-14
@@ -233,8 +245,8 @@ native shells stay in-repo as a debug cockpit).
   flash/assert failed · 2 usage · 3 not found · 4 transport), bounded failure
   evidence so an agent can diagnose and retry without a vendor tool.
 - **User guide** — bilingual (Chinese/English) manual at
-  <https://flashpilot.jrtx.site/guide.html>.
+  <https://crucible.jrtx.site/guide.html>.
 - **Release engineering** — tagged builds produce per-platform CLI archives
   (zip + SHA-256) and a combined SHA256SUMS on GitHub Releases.
 
-[0.2.0]: https://github.com/turlamai/flashpilot/compare/v0.1.0...v0.2.0
+[0.2.0]: https://github.com/turlamai/crucible/compare/v0.1.0...v0.2.0

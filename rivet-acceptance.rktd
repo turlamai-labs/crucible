@@ -10,7 +10,7 @@
   . (#hasheq((id . core-contract)
              (kind . contract)
              (platforms . (windows macos linux))
-             (command . ("raco" "test" "racket/flashpilot"))
+             (command . ("raco" "test" "racket/crucible"))
              (timeout-seconds . 900))
      #hasheq((id . embedded-wire)
              (kind . bridge)

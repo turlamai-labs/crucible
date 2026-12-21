@@ -21,11 +21,11 @@
 
 This is a **non-commercial development product**. The previous 2026-10 authorization, pricing, trial, Pro and Permit/Commerce rollout decisions are canceled. Do not implement or restore checkout, activation, subscription, paid feature gates, trial expiry or update-entitlement windows. Keep source licenses, release-signature verification, privacy protections and tested data migration intact. Focus only on real product functionality, native platform parity, recovery, clear bilingual READMEs and honest website status. Read the [current family policy](https://github.com/turlamai/turlamai.github.io/blob/master/PORTFOLIO.md) before every development slice.
 
-FlashPilot——agent 原生的 ECU 烧录工具（UDS over CAN/DoIP/LIN，声明式 flash plan，确定性 JSON 与退出码），Racket 独立引擎 + Glaze 唯一目标桌面宿主 + 独立 CLI/MCP；发行验签通过 Waybill 与 Keel。旧宿主仅在迁移验收期间保留，禁止新增旧框架功能。
+Crucible——agent 原生的 ECU 烧录工具（UDS over CAN/DoIP/LIN，声明式 flash plan，确定性 JSON 与退出码），Racket 独立引擎 + Glaze 唯一目标桌面宿主 + 独立 CLI/MCP；发行验签通过 Waybill 与 Keel。旧宿主仅在迁移验收期间保留，禁止新增旧框架功能。
 
 ## 结构
 
-- `racket/` — Racket 引擎（`racket/flashpilot` collection，flash 核心/plan 模型）
+- `racket/` — Racket 引擎（`racket/crucible` collection，flash 核心/plan 模型）
 - `app/` — 独立业务核心 `domain.rkt`、CLI、MCP、CLI 更新签名策略；`backend.rkt` 为待删除的旧适配层
 - `host/` — Glaze 桌面入口、Web 资源、真实窗口与打包仿真验收
 - `macos-host/`、`windows/`、`linux/` — Rivet 三宿主腿（对应平台机器独占开发，验证跨腿走 CI）
@@ -36,11 +36,11 @@ FlashPilot——agent 原生的 ECU 烧录工具（UDS over CAN/DoIP/LIN，声�
 
 ```bash
 # 引擎与入口（CI 同款）
-raco pkg install --auto --name flashpilot --link racket
+raco pkg install --auto --name crucible --link racket
 raco pkg install --auto --no-docs 'https://github.com/turlamai/rivet.git#b9811930fcda0893cf5de40a41f4a25d539b958e'
 raco make app/backend.rkt
 raco make app/cli.rkt
-raco test racket/flashpilot
+raco test racket/crucible
 raco rivet acceptance
 ```
 

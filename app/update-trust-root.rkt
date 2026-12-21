@@ -5,4 +5,4 @@
 ;; and release metadata cannot replace the compiled trust root.
 (provide embedded-update-public-key-der embedded-update-key-id)
 (define embedded-update-public-key-der #f)
-(define embedded-update-key-id "flashpilot-release-2026")
+(define embedded-update-key-id "crucible-release-2026")

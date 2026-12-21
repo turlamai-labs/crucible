@@ -6,10 +6,10 @@ public enum RivetGeneratedError: Error { case typeMismatch(String); case unknown
 public enum RivetGeneratedConfig {
     public static let moduleName = "backend"
     public static let entryName = "start"
-    public static let displayName = "FlashPilot"
+    public static let displayName = "Crucible"
     public static let version = "0.2.0"
     public static let build: Int64 = 1
-    public static let identifier = "site.jrtx.flashpilot"
+    public static let identifier = "site.jrtx.crucible"
     public static let releaseChannel = "stable"
 }
 

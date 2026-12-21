@@ -7,12 +7,12 @@
     [(windows) "windows"]
     [(macosx) "macos"]
     [(unix) "linux"]
-    [else (error 'flashpilot-acceptance "unsupported platform")]))
+    [else (error 'crucible-acceptance "unsupported platform")]))
 (define raco
   (or (find-executable-path "raco")
-      (error 'flashpilot-acceptance "raco was not found")))
+      (error 'crucible-acceptance "raco was not found")))
 (unless (system* raco "rivet" "package" "--skip-launch-smoke")
-  (error 'flashpilot-acceptance "raco rivet package failed"))
+  (error 'crucible-acceptance "raco rivet package failed"))
 (define output-directory
   (build-path (current-directory) ".rivet" "acceptance" platform))
 (make-directory* output-directory)

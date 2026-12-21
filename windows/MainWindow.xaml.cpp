@@ -58,10 +58,10 @@ rivet::windows::RacketRuntimeConfig runtime_config() {
 
 MainWindow::MainWindow() {
   InitializeComponent();
-  Title(L"FlashPilot");
+  Title(L"Crucible");
   wchar_t buffer[16]{};
   auto const length = ::GetEnvironmentVariableW(
-      L"FLASHPILOT_SIM_DOIP_PORT", buffer, static_cast<DWORD>(sizeof(buffer) / sizeof(buffer[0])));
+      L"CRUCIBLE_SIM_DOIP_PORT", buffer, static_cast<DWORD>(sizeof(buffer) / sizeof(buffer[0])));
   if (length > 0 && length < sizeof(buffer) / sizeof(buffer[0])) {
     TargetPortBox().Text(buffer);
   }

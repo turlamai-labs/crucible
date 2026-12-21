@@ -31,7 +31,7 @@ jobs:
       - name: Install local package and pinned Rivet
         shell: pwsh
         run: |
-          raco pkg install --auto --name flashpilot --link racket
+          raco pkg install --auto --name crucible --link racket
           raco pkg install --auto --no-docs "https://github.com/turlamai/rivet.git#0db8b76396f70dde6d0a9c7935a0bd91d8c066f3"
           raco pkg install --auto --no-docs --skip-installed crypto "https://github.com/turlamai/waybill.git#9aee43188f6a6e3e2178e728d69cbf51aeb0dad4"
       - name: Run executable acceptance contract
@@ -46,7 +46,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: flashpilot-acceptance-windows
+          name: crucible-acceptance-windows
           path: .rivet/acceptance
           if-no-files-found: warn
 
@@ -70,7 +70,7 @@ jobs:
           version: stable
       - name: Install local package and pinned Rivet
         run: |
-          raco pkg install --auto --name flashpilot --link racket
+          raco pkg install --auto --name crucible --link racket
           raco pkg install --auto --no-docs "https://github.com/turlamai/rivet.git#0db8b76396f70dde6d0a9c7935a0bd91d8c066f3"
           raco pkg install --auto --no-docs --skip-installed crypto "https://github.com/turlamai/waybill.git#9aee43188f6a6e3e2178e728d69cbf51aeb0dad4"
       - name: Run executable acceptance contract
@@ -82,7 +82,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: flashpilot-acceptance-macos-${{ matrix.arch }}
+          name: crucible-acceptance-macos-${{ matrix.arch }}
           path: .rivet/acceptance
           if-no-files-found: warn
 
@@ -109,7 +109,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install --yes at-spi2-core dbus-x11 cmake ninja-build pkg-config \
             libgtk-4-dev libsecret-1-dev liblz4-dev zlib1g-dev libncurses-dev \
             python3-pyatspi weston
-          raco pkg install --auto --name flashpilot --link racket
+          raco pkg install --auto --name crucible --link racket
           raco pkg install --auto --no-docs "https://github.com/turlamai/rivet.git#0db8b76396f70dde6d0a9c7935a0bd91d8c066f3"
           raco pkg install --auto --no-docs --skip-installed crypto "https://github.com/turlamai/waybill.git#9aee43188f6a6e3e2178e728d69cbf51aeb0dad4"
       - name: Run executable acceptance contract
@@ -122,7 +122,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: flashpilot-acceptance-linux
+          name: crucible-acceptance-linux
           path: .rivet/acceptance
           if-no-files-found: warn
 
@@ -154,7 +154,7 @@ jobs:
       - name: Install engine and pinned Glaze
         shell: bash
         run: |
-          raco pkg install --auto --name flashpilot --link racket
+          raco pkg install --auto --name crucible --link racket
           raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#47bd2f09f5e21a1e9cfb34572f4d897f5a142944'
       - name: Run packaged window and loopback API smoke
         if: runner.os != 'Linux'
@@ -169,7 +169,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: flashpilot-glaze-smoke-${{ matrix.os }}-${{ matrix.arch }}
+          name: crucible-glaze-smoke-${{ matrix.os }}-${{ matrix.arch }}
           path: .glaze/acceptance/
           if-no-files-found: warn
           include-hidden-files: true

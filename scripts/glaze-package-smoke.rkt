@@ -9,7 +9,7 @@
 (define-runtime-path version-file "../VERSION")
 (define-runtime-path evidence "../.glaze/acceptance/packaged")
 (make-directory* evidence)
-(define tmp (make-temporary-file "flashpilot-package-smoke-~a" 'directory))
+(define tmp (make-temporary-file "crucible-package-smoke-~a" 'directory))
 (dynamic-wind
  void
  (lambda ()
@@ -28,9 +28,9 @@
      (when (file-exists? p) (delete-file p)))
    (define actual
      (parameterize ([current-directory source])
-       (build-app #:entry (build-path source "host" "main.rkt") #:name "FlashPilot"
+       (build-app #:entry (build-path source "host" "main.rkt") #:name "Crucible"
                   #:version (string-trim (file->string version-file))
-                  #:identifier "site.jrtx.flashpilot"
+                  #:identifier "site.jrtx.crucible"
                   #:out-dir dist)))
    ;; A source-backed runtime path now fails rather than quietly reading
    ;; the builder's copy. Relocate the whole distribution, preserving its
@@ -39,11 +39,11 @@
    (rename-file-or-directory actual relocated)
    (define candidates
      (case (system-type 'os)
-       [(macosx) (list (build-path relocated "FlashPilot.app" "Contents" "MacOS" "FlashPilot"))]
-       [(windows) (list (build-path relocated "FlashPilot.exe")
-                        (build-path relocated "bin" "FlashPilot.exe"))]
-       [else (list (build-path relocated "FlashPilot")
-                   (build-path relocated "bin" "FlashPilot"))]))
+       [(macosx) (list (build-path relocated "Crucible.app" "Contents" "MacOS" "Crucible"))]
+       [(windows) (list (build-path relocated "Crucible.exe")
+                        (build-path relocated "bin" "Crucible.exe"))]
+       [else (list (build-path relocated "Crucible")
+                   (build-path relocated "bin" "Crucible"))]))
    (define executable (findf file-exists? candidates))
    (unless executable (error 'package-smoke "packaged executable missing"))
    (define log-path (build-path evidence "launch.log"))

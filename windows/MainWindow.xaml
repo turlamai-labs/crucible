@@ -6,7 +6,7 @@
     <Grid Padding="32">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel HorizontalAlignment="Center" Spacing="16" Width="560">
-            <TextBlock Text="FlashPilot" FontSize="32" FontWeight="SemiBold" />
+            <TextBlock Text="Crucible" FontSize="32" FontWeight="SemiBold" />
             <TextBlock Text="Agent-native ECU flashing cockpit" Opacity="0.65" />
             <InfoBar
                 x:Name="StatusBar"

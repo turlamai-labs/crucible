@@ -1,6 +1,6 @@
 #lang racket/base
 
-;; FlashPilot CLI — the agent-first interface to the flashing engine.
+;; Crucible CLI — the agent-first interface to the flashing engine.
 ;; Deterministic JSON, exit codes that never lie, safe by default.
 
 (require json
@@ -11,17 +11,17 @@
          racket/string
          "cli-update-command.rkt")
 
-(require flashpilot/core/contracts
-         (only-in flashpilot/diagnostics/flash/engine exn:fail:flash?)
-         flashpilot/diagnostics/channels/sim-uds-channel
-         flashpilot/diagnostics/doip/doip
-         flashpilot/diagnostics/flash/odx
-         flashpilot/diagnostics/flash/plans
-         flashpilot/diagnostics/flash/report
-         flashpilot/diagnostics/flash/validation
-         flashpilot/diagnostics/channels/lin-uds-channel
-         flashpilot/diagnostics/support-matrix
-         flashpilot/diagnostics/uds/protocol)
+(require crucible/core/contracts
+         (only-in crucible/diagnostics/flash/engine exn:fail:flash?)
+         crucible/diagnostics/channels/sim-uds-channel
+         crucible/diagnostics/doip/doip
+         crucible/diagnostics/flash/odx
+         crucible/diagnostics/flash/plans
+         crucible/diagnostics/flash/report
+         crucible/diagnostics/flash/validation
+         crucible/diagnostics/channels/lin-uds-channel
+         crucible/diagnostics/support-matrix
+         crucible/diagnostics/uds/protocol)
 
 ;; ----------------------------------------------------------------------------
 ;; Output + errors
@@ -127,19 +127,19 @@
 (define (usage)
   (displayln
    (string-append
-    "FlashPilot — AI-native ECU flashing (UDS over CAN/DoIP; LIN planned)\n"
+    "Crucible — AI-native ECU flashing (UDS over CAN/DoIP; LIN planned)\n"
     "\n"
     "Usage:\n"
-    "  flashpilot flash <plan.json>          run a declarative flash plan\n"
-    "  flashpilot validate <plan.json>       lint a plan (overlap, sizes, gaps)\n"
-    "  flashpilot odx-import <file.odx|.pdx> import ODX into a plan (subset)\n"
-    "  flashpilot verify <plan.json>         plan + fingerprint checks only\n"
-    "  flashpilot update check --manifest FILE   inspect a signed local release feed\n"
-    "  flashpilot update download --manifest FILE --output DIRECTORY   download only\n"
-    "  flashpilot transports                 adapter/protocol support matrix\n"
-    "  flashpilot dtc [read|clear]           diagnostic trouble codes\n"
-    "  flashpilot request <hex>              one raw UDS request\n"
-    "  flashpilot udid <did>                 read a DID (22 XX XX)\n"
+    "  crucible flash <plan.json>          run a declarative flash plan\n"
+    "  crucible validate <plan.json>       lint a plan (overlap, sizes, gaps)\n"
+    "  crucible odx-import <file.odx|.pdx> import ODX into a plan (subset)\n"
+    "  crucible verify <plan.json>         plan + fingerprint checks only\n"
+    "  crucible update check --manifest FILE   inspect a signed local release feed\n"
+    "  crucible update download --manifest FILE --output DIRECTORY   download only\n"
+    "  crucible transports                 adapter/protocol support matrix\n"
+    "  crucible dtc [read|clear]           diagnostic trouble codes\n"
+    "  crucible request <hex>              one raw UDS request\n"
+    "  crucible udid <did>                 read a DID (22 XX XX)\n"
     "\n"
     "Options:\n"
     "  --transport doip --host H [--port N]  DoIP transport (default sim ECU)\n"
@@ -331,7 +331,7 @@
 ;; --version: identity only — no channel, no device, no network. One JSON
 ;; object on stdout per the CLI contract, exit 0.
 (define (cmd-version)
-  (print-result (hasheq 'ok #t 'product "FlashPilot" 'version cli-version))
+  (print-result (hasheq 'ok #t 'product "Crucible" 'version cli-version))
   0)
 
 (define (main argv)
@@ -349,7 +349,7 @@
      (define exit-code
        (with-handlers
            ([cli-error? cli-error-exit-code]
-            [exn:flashpilot:validation?
+            [exn:crucible:validation?
              (lambda (e)
                (print-result (hasheq 'ok #f 'code "validation" 'error (exn-message e)))
                2)]

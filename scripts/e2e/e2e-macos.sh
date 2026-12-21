@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 output="$repo/.rivet/acceptance/macos"
-app="$repo/dist/flashpilot.app/Contents/MacOS/flashpilot"
+app="$repo/dist/crucible.app/Contents/MacOS/crucible"
 driver="$output/macos-ax"
 home="$output/home-$$"
 mkdir -p "$output" "$home"
@@ -13,7 +13,7 @@ swiftc "$repo/scripts/e2e/macos-ax.swift" -o "$driver" \
   -framework AppKit -framework ApplicationServices
 
 # Standalone simulated DoIP entity (resets away its TCP link); the app's
-# Target port defaults to it via FLASHPILOT_SIM_DOIP_PORT.
+# Target port defaults to it via CRUCIBLE_SIM_DOIP_PORT.
 env -u HOME racket "$repo/app/cli.rkt" sim-server --refuse-seconds 2 >"$output/sim-server.log" 2>&1 &
 sim_pid=$!
 sim_port=""
@@ -26,7 +26,7 @@ for _ in $(seq 1 1200); do
 done
 [[ -n "$sim_port" ]] || { echo "simulated DoIP server did not report a port" >&2; echo "--- sim-server.log ---" >&2; cat "$output/sim-server.log" >&2 2>/dev/null || true; exit 1; }
 
-FLASHPILOT_SIM_DOIP_PORT="$sim_port" HOME="$home" "$app" >"$output/application.log" 2>&1 &
+CRUCIBLE_SIM_DOIP_PORT="$sim_port" HOME="$home" "$app" >"$output/application.log" 2>&1 &
 app_pid=$!
 
 stop_bounded() {
@@ -57,7 +57,7 @@ for _ in $(seq 1 200); do
   sleep 0.05
 done
 if kill -0 "$app_pid" 2>/dev/null; then
-  echo "FlashPilot did not exit after the native termination request" >&2
+  echo "Crucible did not exit after the native termination request" >&2
   exit 1
 fi
 wait "$app_pid"

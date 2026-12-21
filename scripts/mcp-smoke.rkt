@@ -1,7 +1,7 @@
 #lang racket/base
 
 ;; MCP smoke: spawn the server, initialize, flash the simulated ECU
-;; through the flashpilot_flash tool. Exit 0 = the whole agent surface
+;; through the crucible_flash tool. Exit 0 = the whole agent surface
 ;; works end to end. Run from the repo root: racket scripts/mcp-smoke.rkt
 
 (require json
@@ -26,11 +26,11 @@
 (send! (hasheq 'jsonrpc "2.0" 'id 1 'method "initialize"
                'params (hasheq 'protocolVersion "2024-11-05"
                                'capabilities (hasheq)
-                               'clientInfo (hasheq 'name "flashpilot-smoke" 'version "1"))))
+                               'clientInfo (hasheq 'name "crucible-smoke" 'version "1"))))
 (define init-line (read-line stdout))
 (send! (hasheq 'jsonrpc "2.0" 'method "notifications/initialized"))
 (send! (hasheq 'jsonrpc "2.0" 'id 2 'method "tools/call"
-               'params (hasheq 'name "flashpilot_flash"
+               'params (hasheq 'name "crucible_flash"
                                'arguments (hasheq 'plan_json plan-json))))
 (define flash-line (read-line stdout))
 (close-output-port stdin)

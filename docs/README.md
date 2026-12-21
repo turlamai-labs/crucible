@@ -1,4 +1,4 @@
-# FlashPilot documentation
+# Crucible documentation
 
 ## Use the product
 

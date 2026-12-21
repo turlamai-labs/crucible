@@ -1,11 +1,11 @@
-# FlashPilot
+# Crucible
 
 **Agent 原生的 ECU 烧录——CAN、DoIP 和 LIN 上的 UDS，由声明式烧录计划驱动，为编码 agent 而生。**
-FlashPilot 提供可自动化的烧录流程：AGPL 引擎、无常驻进程的 CLI、确定性 JSON、明确的退出码，以及让 agent 排查失败的证据。当前重点是 ECU 与适配器的真实验证，而非收费版本。
+Crucible 提供可自动化的烧录流程：AGPL 引擎、无常驻进程的 CLI、确定性 JSON、明确的退出码，以及让 agent 排查失败的证据。当前重点是 ECU 与适配器的真实验证，而非收费版本。
 
-[![CI](https://github.com/turlamai/flashpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai/flashpilot/actions/workflows/ci.yml) ![platform](https://img.shields.io/badge/platform-Windows_%7C_Linux_%7C_macOS-lightgrey) [![built with](https://img.shields.io/badge/built%20with-Racket-9F1D35)](https://racket-lang.org/) [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/turlamai/crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai/crucible/actions/workflows/ci.yml) ![platform](https://img.shields.io/badge/platform-Windows_%7C_Linux_%7C_macOS-lightgrey) [![built with](https://img.shields.io/badge/built%20with-Racket-9F1D35)](https://racket-lang.org/) [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-[English](README.md) · **中文** · [用户手册](https://flashpilot.jrtx.site/guide.html)
+[English](README.md) · **中文** · [用户手册](https://crucible.jrtx.site/guide.html)
 
 ## 开始使用
 
@@ -13,11 +13,11 @@ AGPL 引擎、CLI 和 MCP 遵守既有源码许可。工程预览重点验证真
 
 [安装、首次使用、隐私与备份恢复](docs/USER-GUIDE.zh-CN.md) · [English](docs/USER-GUIDE.md)
 
-## 为什么做 FlashPilot？
+## 为什么做 Crucible？
 
 今天的汽车烧录意味着 vFlash：昂贵的按席位授权、Windows GUI，以及 agent 无法驱动的 COM API 自动化。烧录知识本身——seed-key 算法、内存布局、时序——曾经是长期积累出来的护城河。AI 时代这条创作的成本坍塌了：agent 可以根据 OEM 规格书起草一份烧录计划。真正剩下的价值是**闭环**：生成计划 → 校验指纹 → 带电源/时序保护地烧录 → 失败时收集证据 → 重新生成。
 
-FlashPilot 就是围绕这个闭环构建的。
+Crucible 就是围绕这个闭环构建的。
 
 - **声明式烧录计划** —— 每个 ECU 一份 JSON 文档：段（inline、BIN、Intel HEX、S-record）、会话、带可插拔 key provider 的 security access、erase/download/verify 流程、时序、恢复策略、电源保护、ECU 身份门、期望指纹。
 - **真实传输层** —— SocketCAN（Linux）、PEAK PCAN（Windows）、DoIP（以太网）。**DoIP 已过真机在环验证**：在分段下载架构的参考 ECU 上经普通以太网连续两次复现完整闭环（擦除到复位后身份门）——证据报告见 issue #4。
@@ -32,7 +32,7 @@ FlashPilot 就是围绕这个闭环构建的。
 
 DoIP 已真机验证（见支持矩阵）。下一道门：硬件 LIN 适配器与计划库。
 
-**已发布**：v0.2.0 交付 agent 优先 CLI 与三桌面宿主，覆盖 Windows x64、Linux x64/arm64 与 macOS arm64/x64——每平台 zip + SHA-256，另有汇总 SHA256SUMS，见 [Releases](https://github.com/turlamai/flashpilot/releases/latest)。双语用户手册：<https://flashpilot.jrtx.site/guide.html>。
+**已发布**：v0.2.0 交付 agent 优先 CLI 与三桌面宿主，覆盖 Windows x64、Linux x64/arm64 与 macOS arm64/x64——每平台 zip + SHA-256，另有汇总 SHA256SUMS，见 [Releases](https://github.com/turlamai/crucible/releases/latest)。双语用户手册：<https://crucible.jrtx.site/guide.html>。
 
 `onFail` 仅允许初始会话收到明确 NRC 0x21 时重启一次；`resetAndRetry` 还要求复位正响应。安全访问或编程开始后不自动重放整事务。
 

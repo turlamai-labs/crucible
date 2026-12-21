@@ -44,7 +44,7 @@
 
 (define-values (_kind stop)
   (run-app #:public-dir public-dir #:api api #:events event-bus
-           #:transport 'http #:api-token #t #:title "FlashPilot"
+           #:transport 'http #:api-token #t #:title "Crucible"
            #:width 1200 #:height 800 #:window-state #f
            #:on-ready
            (lambda (wv base-url)
@@ -54,7 +54,7 @@
                  (define deadline (+ (current-inexact-milliseconds) 20000))
                  (define loaded?
                    (let loop ()
-                     (cond [(equal? (webview-title wv) "FlashPilot — Bench") #t]
+                     (cond [(equal? (webview-title wv) "Crucible — Bench") #t]
                            [(>= (current-inexact-milliseconds) deadline) #f]
                            [else (sleep 0.1) (loop)])))
                  (record! "native-page-loaded" loaded?)
@@ -87,7 +87,7 @@
                                                        "plan-unreadable"))))
                  (check-route port token "/api/simulator/execute" (hasheq 'planPath plan) "simulation-evidence"
                               (lambda (d) (and (eq? #t (hash-ref d 'ok #f))
-                                               (equal? (hash-ref d 'schema #f) "flashpilot.report/v1")
+                                               (equal? (hash-ref d 'schema #f) "crucible.report/v1")
                                                (equal? (hash-ref d 'transport #f) "sim-uds (embedded bench)")
                                                (pair? (hash-ref d 'steps '())))))
                  (check-route port token "/api/simulator/execute" (hasheq 'planPath missing) "simulation-failure-evidence"

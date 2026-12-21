@@ -7,7 +7,7 @@ $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $output = Join-Path $repo '.rivet\acceptance\windows'
 $executable = Get-ChildItem -LiteralPath (Join-Path $repo 'dist') `
     -Filter RivetHost.exe -File -Recurse | Select-Object -First 1
-if (-not $executable) { throw 'packaged FlashPilot executable was not found' }
+if (-not $executable) { throw 'packaged Crucible executable was not found' }
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 
 function Wait-Until {
@@ -34,7 +34,7 @@ $sim = $null
 try {
     # Standalone simulated DoIP entity: resets away its TCP link and refuses
     # connections for a window. The app's Target port defaults to it via
-    # FLASHPILOT_SIM_DOIP_PORT.
+    # CRUCIBLE_SIM_DOIP_PORT.
     $simOut = Join-Path $output 'sim-server.log'
     $sim = Start-Process -FilePath 'racket' -PassThru -NoNewWindow `
         -ArgumentList @((Join-Path $repo 'app\cli.rkt'), 'sim-server', '--refuse-seconds', '2') `
@@ -55,14 +55,14 @@ try {
         Get-Content $simOut -ErrorAction SilentlyContinue | Write-Host
         throw 'simulated DoIP server did not report a port'
     }
-    $env:FLASHPILOT_SIM_DOIP_PORT = [string]$simPort
+    $env:CRUCIBLE_SIM_DOIP_PORT = [string]$simPort
 
     $process = Start-Process -FilePath $executable.FullName -PassThru `
         -WorkingDirectory $repo `
         -RedirectStandardOutput (Join-Path $output 'application.stdout.log') `
         -RedirectStandardError (Join-Path $output 'application.stderr.log')
     $desktop = [System.Windows.Automation.AutomationElement]::RootElement
-    $window = Wait-Until 'FlashPilot window' {
+    $window = Wait-Until 'Crucible window' {
         $condition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
         $desktop.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
@@ -158,5 +158,5 @@ try {
     if ($sim -and -not $sim.HasExited) {
         Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue
     }
-    Remove-Item Env:FLASHPILOT_SIM_DOIP_PORT -ErrorAction SilentlyContinue
+    Remove-Item Env:CRUCIBLE_SIM_DOIP_PORT -ErrorAction SilentlyContinue
 }

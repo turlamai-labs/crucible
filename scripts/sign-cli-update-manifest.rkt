@@ -1,6 +1,6 @@
 #lang racket/base
 
-;; Offline publisher: signs the exact five standalone FlashPilot CLI archives.
+;; Offline publisher: signs the exact five standalone Crucible CLI archives.
 ;; Intentionally NOT wired into the live release job until production release
 ;; keys and the installed CLI's pinned public trust root have been provisioned.
 ;; No private signing key is stored here or printed to logs.
@@ -20,7 +20,7 @@
     (macos x64) (macos arm64)))
 
 (define (expected-asset-name version platform arch)
-  (format "flashpilot-~a-~a-~a.zip" version platform arch))
+  (format "crucible-~a-~a-~a.zip" version platform arch))
 
 (define (sign-cli-update-manifest!
          version build dist-dir signing-key-path trusted-public-key-path key-id
@@ -41,7 +41,7 @@
                            "release asset directory is missing"
                            "path" dist-dir))
   (define base-url
-    (format "https://github.com/turlamai/flashpilot/releases/download/v~a"
+    (format "https://github.com/turlamai/crucible/releases/download/v~a"
             version))
   (define artifacts
     (for/list ([target (in-list cli-targets)])
@@ -64,13 +64,13 @@
        'zip '() 'cli)))
   (define signed
     (update-manifest
-     "site.jrtx.flashpilot" version build 'stable
+     "site.jrtx.crucible" version build 'stable
      published-at minimum-version #f #f 100 artifacts))
   (define secret (read-ed25519-private-key signing-key-path))
   (define public (read-ed25519-public-key trusted-public-key-path))
   (make-parent-directory* output)
   (define temporary
-    (make-temporary-file "flashpilot-update-~a.json" #f
+    (make-temporary-file "crucible-update-~a.json" #f
                          (or (path-only output) (current-directory))))
   (with-handlers ([exn?
                    (lambda (error)
@@ -86,7 +86,7 @@
              (lambda (in)
                (verify-signed-manifest in public #:key-id key-id)))])
       (unless (and (equal? (update-manifest-application-id checked)
-                           "site.jrtx.flashpilot")
+                           "site.jrtx.crucible")
                    (= (length (update-manifest-artifacts checked))
                       (length cli-targets)))
         (error 'sign-cli-update-manifest!

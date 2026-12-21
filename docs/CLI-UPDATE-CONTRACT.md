@@ -1,6 +1,6 @@
 # Signed CLI update roadmap
 
-FlashPilot is distributed as standalone ZIP archives for Windows,
+Crucible is distributed as standalone ZIP archives for Windows,
 macOS and Linux. The GUI debug cockpit is not a published desktop
 application. **Updates remain manual for installed CLIs**: every release
 now publishes an Ed25519-signed feed (`update-manifest.json` as a release
@@ -16,9 +16,9 @@ read local flashing plans, or alter any configured transport. It requires:
   These may not be taken from the downloaded manifest, environment or a
   caller-controlled URL.
 - A valid stable-channel, newer SemVer release for application
-  `site.jrtx.flashpilot` and exactly the current OS/architecture.
+  `site.jrtx.crucible` and exactly the current OS/architecture.
 - A `cli`-component portable ZIP entry with an immutable canonical tag URL:
-  `https://github.com/turlamai/flashpilot/releases/download/v<version>/flashpilot-<version>-<os>-<arch>.zip`.
+  `https://github.com/turlamai/crucible/releases/download/v<version>/crucible-<version>-<os>-<arch>.zip`.
   Moving `latest` aliases are for human convenience, **not signed payload
   identity**.
 - A 1 MiB maximum manifest and 512 MiB signed ZIP size limit. The
@@ -42,7 +42,7 @@ racket scripts/sign-cli-update-manifest.rkt \
   --version 0.2.0 --build 2 --dir dist \
   --private-key /secure/update-private.der \
   --public-key /secure/client-trust-root.der \
-  --key-id flashpilot-release-2026
+  --key-id crucible-release-2026
 ```
 
 The script requires all five files, signs their exact SHA-256 and sizes with
@@ -66,8 +66,8 @@ archives. The release job requires an independently configured public trust root
 ## Candidate CLI commands (not yet shipped)
 
 ```sh
-flashpilot update check --manifest update-manifest.json
-flashpilot update download --manifest update-manifest.json --output ./downloads
+crucible update check --manifest update-manifest.json
+crucible update download --manifest update-manifest.json --output ./downloads
 ```
 
 The operator obtains the signed manifest separately. Commands emit one JSON object; status 0 means a successful check or download (including no eligible update), 1 means rejected, unconfigured or cancelled, and 2 means invalid arguments. No runtime key or feed URL override is supported. The release build embeds only the independently configured public DER trust root; development builds with no embedded root fail closed before reading the file. Existing releases remain manual. The output directory must already exist; installation is separate. These commands require regression and release qualification before availability is advertised.
@@ -77,7 +77,7 @@ The operator obtains the signed manifest separately. Commands emit one JSON obje
 1. Provision a dedicated Ed25519 update signing key in the protected
    release system (`UPDATE_ED25519_PRIVATE_KEY_B64` — the publish job
    already fail-closes on it) and **embed only the authenticated public
-   trust root** and key ID (`flashpilot-release-2026`) in built CLI
+   trust root** and key ID (`crucible-release-2026`) in built CLI
    distributions. Do not add private signing material to this
    repository.
 2. Publish and qualify the feed: **workflow implemented, publication not yet verified** — the release job signs

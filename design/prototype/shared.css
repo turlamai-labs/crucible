@@ -1,4 +1,4 @@
-/* ==== FlashPilot 原型共享壳层 — tokens 与组件，见 design/DESIGN.md ==== */
+/* ==== Crucible 原型共享壳层 — tokens 与组件，见 design/DESIGN.md ==== */
 :root {
   --bg: #FAF8F5; --surface: #FFFFFF; --raised: #F3EFE9; --line: #E6E1D8;
   --ink: #201B16; --mute: #6F675E; --accent: #B34B29; --accent-contrast: #FFFFFF; --accent-soft: #FAEFEB;

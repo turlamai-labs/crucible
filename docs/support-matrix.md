@@ -2,13 +2,13 @@
 
 **English** · 简体中文（同文下半）
 
-The authoritative matrix lives in code: `racket/flashpilot/diagnostics/support-matrix.rkt`,
-surfaced by `flashpilot transports --json`. This document explains the
+The authoritative matrix lives in code: `racket/crucible/diagnostics/support-matrix.rkt`,
+surfaced by `crucible transports --json`. This document explains the
 labels and the recovery contract; it cannot drift from the CLI output
 without a failing test.
 
-支持矩阵的权威载体是代码：`racket/flashpilot/diagnostics/support-matrix.rkt`，
-经 `flashpilot transports --json` 输出。本文解释标签含义与恢复合约；若与
+支持矩阵的权威载体是代码：`racket/crucible/diagnostics/support-matrix.rkt`，
+经 `crucible transports --json` 输出。本文解释标签含义与恢复合约；若与
 CLI 输出漂移，测试会失败。
 
 ## Evidence levels / 证据级别
@@ -27,7 +27,7 @@ redacted in public reports.
 仿真证据永不宣称生产刷写可靠性。`hardware-in-loop verified` 仅随版本化
 适配器 + 参考 ECU 复现报告新增；公开报告中厂商身份一律脱敏。
 
-## Matrix / 矩阵（generated shape, see `flashpilot transports --json`）
+## Matrix / 矩阵（generated shape, see `crucible transports --json`）
 
 | Transport | Platform | Evidence |
 | --- | --- | --- |
@@ -117,10 +117,10 @@ provider（`sim` 常量或外接 `command:` 脚本回读实时 mA）；电流越
 
 ## ODX import honesty / ODX 导入的如实边界
 
-`flashpilot odx-import` converts the flash subset (MEMORY-SEGMENT
+`crucible odx-import` converts the flash subset (MEMORY-SEGMENT
 ranges, inline base64 DATA, DATAFILE references). Everything outside
 the subset is returned in `issues` — unconverted, never dropped. CDD
 and VFD are out of scope by design.
-`flashpilot odx-import` 只转换烧录子集（MEMORY-SEGMENT 区间、内联
+`crucible odx-import` 只转换烧录子集（MEMORY-SEGMENT 区间、内联
 base64 DATA、DATAFILE 引用）；子集之外一律进入 `issues`——未转换但
 绝不丢弃。CDD 与 VFD 设计上不支持。

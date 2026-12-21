@@ -50,7 +50,7 @@ def find_application():
     desktop = pyatspi.Registry.getDesktop(0)
     for application in children(desktop):
         for node in walk(application):
-            if role(node) == "frame" and (node.name or "") == "FlashPilot":
+            if role(node) == "frame" and (node.name or "") == "Crucible":
                 return application
     return None
 
@@ -97,9 +97,9 @@ def main():
 
     application = None
     try:
-        application = wait_for("FlashPilot application", find_application)
+        application = wait_for("Crucible application", find_application)
         window = wait_for(
-            "FlashPilot frame", lambda: next((n for n in walk(application) if role(n) == "frame"), None)
+            "Crucible frame", lambda: next((n for n in walk(application) if role(n) == "frame"), None)
         )
         wait_for(
             "embedded backend readiness",

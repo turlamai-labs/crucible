@@ -1,6 +1,6 @@
 # Security Policy
 
-FlashPilot is an agent-native ECU flashing tool: it runs declarative
+Crucible is an agent-native ECU flashing tool: it runs declarative
 flash plans over UDS (CAN / DoIP / LIN) against a vehicle interface
 plane, and it is safe by default — plans validate and fingerprint-gate
 before any transport is opened, and the default transport is the
@@ -22,7 +22,7 @@ In scope:
   segment image files relative to the plan, the ODX/PDX import subset,
   and the gates that run before device contact — plan lint, the
   `expectedIdentity` ECU gate and the `expectedFingerprint` image gate
-  (`flashpilot/diagnostics/flash/plans.rkt`, `flash/validation.rkt`,
+  (`crucible/diagnostics/flash/plans.rkt`, `flash/validation.rkt`,
   `flash/odx.rkt`). A malformed or hostile plan must fail with a
   bounded JSON error and exit code `2` before any transport opens —
   never half-execute.
@@ -39,7 +39,7 @@ In scope:
   `flash/plans.rkt` power-guard structs). Provider output must reach
   only the diagnostic layer that requested it — never logs, reports or
   error text.
-- Flash evidence: the `flashpilot.report/v1` report written by
+- Flash evidence: the `crucible.report/v1` report written by
   `--report` (`flash/report.rkt`) — evidence for agents, not a channel
   for secrets.
 - Update trust posture: the current release is **manual-update only**
@@ -56,8 +56,8 @@ In scope:
 Out of scope: the ECU/vehicle itself and its firmware, attacks against
 vehicles or ECUs in operation through legitimate diagnostic protocols,
 defects in OS networking or in the Racket runtime — those belong to
-their owners. FlashPilot is an engineering bench tool; using it against
-equipment you are not authorized to flash is not a FlashPilot bug.
+their owners. Crucible is an engineering bench tool; using it against
+equipment you are not authorized to flash is not a Crucible bug.
 
 ## Design notes reviewers should know
 

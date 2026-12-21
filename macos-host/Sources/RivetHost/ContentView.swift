@@ -141,7 +141,7 @@ struct ContentView: View {
                     Text(message)
                         .font(.system(.footnote, design: .monospaced))
                         .textSelection(.enabled)
-                    Text("FlashPilot verifies plans with an in-process engine. No ECU command was sent.")
+                    Text("Crucible verifies plans with an in-process engine. No ECU command was sent.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Button("Retry") { model.start() }

@@ -15,7 +15,7 @@
 (crypto-factories (list libcrypto-factory))
 (define secret (generate-private-key 'eddsa '((curve ed25519))))
 (define wrong (generate-private-key 'eddsa '((curve ed25519))))
-(define root (make-temporary-file "flashpilot-update-signing-~a" 'directory))
+(define root (make-temporary-file "crucible-update-signing-~a" 'directory))
 (define dist (build-path root "dist"))
 (define private-file (build-path root "signing-private.der"))
 (define public-file (build-path root "embedded-public.der"))
@@ -31,7 +31,7 @@
 
 (define (sign!)
   (sign-cli-update-manifest!
-   version 2 dist private-file public-file "flashpilot-2026"
+   version 2 dist private-file public-file "crucible-2026"
    #:output output
    #:published-at "2026-11-01T00:00:00Z"))
 
@@ -48,7 +48,7 @@
     (write-key wrong-public-file wrong 'SubjectPublicKeyInfo)
     (for ([target (in-list targets)] [index (in-naturals 1)])
       (define name
-        (format "flashpilot-~a-~a-~a.zip"
+        (format "crucible-~a-~a-~a.zip"
                 version (first target) (second target)))
       (call-with-output-file (build-path dist name)
         (lambda (out) (write-bytes (make-bytes (+ 128 index) index) out))))
@@ -58,15 +58,15 @@
         (lambda (in)
           (verify-signed-manifest in
                                   (read-ed25519-public-key public-file)
-                                  #:key-id "flashpilot-2026"))))
+                                  #:key-id "crucible-2026"))))
     (check-equal? (update-manifest-application-id verified)
-                  "site.jrtx.flashpilot")
+                  "site.jrtx.crucible")
     (check-equal? (update-manifest-version verified) "0.2.0")
     (check-equal? (update-manifest-channel verified) 'stable)
     (check-equal? (length (update-manifest-artifacts verified)) 5)
     (for ([artifact (in-list (update-manifest-artifacts verified))])
       (define name
-        (format "flashpilot-~a-~a-~a.zip" version
+        (format "crucible-~a-~a-~a.zip" version
                 (update-artifact-platform artifact)
                 (update-artifact-architecture artifact)))
       (define file (build-path dist name))
@@ -74,7 +74,7 @@
       (check-equal? (update-artifact-installer artifact) 'zip)
       (check-equal? (update-artifact-url artifact)
                     (string-append
-                     "https://github.com/turlamai/flashpilot/releases/download/v0.2.0/"
+                     "https://github.com/turlamai/crucible/releases/download/v0.2.0/"
                      name))
       (check-equal? (update-artifact-sha256 artifact)
                     (sha256-file/hex file))
@@ -88,7 +88,7 @@
      (call-with-input-file output
        (lambda (in)
          (verify-signed-manifest in (read-ed25519-public-key public-file)
-                                 #:key-id "flashpilot-2026")))
+                                 #:key-id "crucible-2026")))
      verified)
     (set! known-good (file->bytes output))
 
@@ -98,12 +98,12 @@
                (lambda ()
                  (sign-cli-update-manifest!
                   version 2 dist private-file wrong-public-file
-                  "flashpilot-2026" #:output output)))
+                  "crucible-2026" #:output output)))
     (check-equal? (file->bytes output) known-good)
 
     ;; A missing architecture invalidates the whole five-asset release.
     (set! absent
-      (build-path dist "flashpilot-0.2.0-macos-arm64.zip"))
+      (build-path dist "crucible-0.2.0-macos-arm64.zip"))
     (delete-file absent)
     (check-exn #rx"required CLI release archive"
                (lambda () (sign!)))
@@ -115,14 +115,14 @@
       (parse-sign-cli-update-arguments
        (list "--version" version "--build" "2" "--dir" "dist"
              "--private-key" "private.der" "--public-key" "public.der"
-             "--key-id" "flashpilot-2026")))
+             "--key-id" "crucible-2026")))
     (check-equal? (hash-ref arguments 'build) 2)
     (check-exn #rx"positive integer"
                (lambda ()
                  (parse-sign-cli-update-arguments
                   (list "--version" version "--build" "0" "--dir" "dist"
                         "--private-key" "private.der" "--public-key" "public.der"
-                        "--key-id" "flashpilot-2026")))))
+                        "--key-id" "crucible-2026")))))
   (lambda () (delete-directory/files root #:must-exist? #f)))
 
-(displayln "FlashPilot signed CLI release manifest tests passed")
+(displayln "Crucible signed CLI release manifest tests passed")

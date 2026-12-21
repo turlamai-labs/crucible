@@ -28,8 +28,8 @@
        (define manifest-path (list-ref argv 2))
        (define feed
          (call-with-input-file manifest-path #:mode 'binary
-           (lambda (in) (read-bytes (add1 flashpilot-update-manifest-byte-limit) in))))
-       (unless (and (bytes? feed) (<= (bytes-length feed) flashpilot-update-manifest-byte-limit))
+           (lambda (in) (read-bytes (add1 crucible-update-manifest-byte-limit) in))))
+       (unless (and (bytes? feed) (<= (bytes-length feed) crucible-update-manifest-byte-limit))
          (error 'update "manifest exceeds byte limit or is empty"))
        (define candidate
          (preview-signed-cli-update feed #:user-initiated? #t
