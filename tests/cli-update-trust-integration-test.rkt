@@ -31,7 +31,7 @@
 (define os (platform-symbol))
 (define arch (architecture-symbol))
 (define (manifest version)
-  (define url (format "https://github.com/turlamai/crucible/releases/download/v~a/crucible-~a-~a-~a.zip"
+  (define url (format "https://github.com/turlamai-labs/crucible/releases/download/v~a/crucible-~a-~a-~a.zip"
                       version version os arch))
   (update-manifest crucible-update-application-id version 1 'stable
                    "2026-11-01T00:00:00Z" "0.0.0" #f #f 100

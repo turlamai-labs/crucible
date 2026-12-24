@@ -249,4 +249,4 @@ native shells stay in-repo as a debug cockpit).
 - **Release engineering** — tagged builds produce per-platform CLI archives
   (zip + SHA-256) and a combined SHA256SUMS on GitHub Releases.
 
-[0.2.0]: https://github.com/turlamai/crucible/compare/v0.1.0...v0.2.0
+[0.2.0]: https://github.com/turlamai-labs/crucible/compare/v0.1.0...v0.2.0

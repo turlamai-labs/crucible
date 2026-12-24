@@ -3,7 +3,7 @@
 **Agent 原生的 ECU 烧录——CAN、DoIP 和 LIN 上的 UDS，由声明式烧录计划驱动，为编码 agent 而生。**
 Crucible 提供可自动化的烧录流程：AGPL 引擎、无常驻进程的 CLI、确定性 JSON、明确的退出码，以及让 agent 排查失败的证据。当前重点是 ECU 与适配器的真实验证，而非收费版本。
 
-[![CI](https://github.com/turlamai/crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai/crucible/actions/workflows/ci.yml) ![platform](https://img.shields.io/badge/platform-Windows_%7C_Linux_%7C_macOS-lightgrey) [![built with](https://img.shields.io/badge/built%20with-Racket-9F1D35)](https://racket-lang.org/) [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/turlamai-labs/crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai-labs/crucible/actions/workflows/ci.yml) ![platform](https://img.shields.io/badge/platform-Windows_%7C_Linux_%7C_macOS-lightgrey) [![built with](https://img.shields.io/badge/built%20with-Racket-9F1D35)](https://racket-lang.org/) [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 [English](README.md) · **中文** · [用户手册](https://crucible.jrtx.site/guide.html)
 
@@ -32,7 +32,7 @@ Crucible 就是围绕这个闭环构建的。
 
 DoIP 已真机验证（见支持矩阵）。下一道门：硬件 LIN 适配器与计划库。
 
-**已发布**：v0.2.0 交付 agent 优先 CLI 与三桌面宿主，覆盖 Windows x64、Linux x64/arm64 与 macOS arm64/x64——每平台 zip + SHA-256，另有汇总 SHA256SUMS，见 [Releases](https://github.com/turlamai/crucible/releases/latest)。双语用户手册：<https://crucible.jrtx.site/guide.html>。
+**已发布**：v0.2.0 交付 agent 优先 CLI 与三桌面宿主，覆盖 Windows x64、Linux x64/arm64 与 macOS arm64/x64——每平台 zip + SHA-256，另有汇总 SHA256SUMS，见 [Releases](https://github.com/turlamai-labs/crucible/releases/latest)。双语用户手册：<https://crucible.jrtx.site/guide.html>。
 
 `onFail` 仅允许初始会话收到明确 NRC 0x21 时重启一次；`resetAndRetry` 还要求复位正响应。安全访问或编程开始后不自动重放整事务。
 
@@ -43,5 +43,5 @@ DoIP 已真机验证（见支持矩阵）。下一道门：硬件 LIN 适配器�
 运行 `app/mcp.rkt` 或 `scripts/mcp-smoke.rkt` 前，先安装固定版本的公共传输库。独立 CLI 发行压缩包不包含 MCP 服务端。客户端必须先发送完整的 MCP initialize 请求，再发送 `notifications/initialized` 通知，之后才能列举或调用工具。
 
 ```sh
-raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
+raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai-labs/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
 ```

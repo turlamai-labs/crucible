@@ -74,7 +74,7 @@
       (check-equal? (update-artifact-installer artifact) 'zip)
       (check-equal? (update-artifact-url artifact)
                     (string-append
-                     "https://github.com/turlamai/crucible/releases/download/v0.2.0/"
+                     "https://github.com/turlamai-labs/crucible/releases/download/v0.2.0/"
                      name))
       (check-equal? (update-artifact-sha256 artifact)
                     (sha256-file/hex file))

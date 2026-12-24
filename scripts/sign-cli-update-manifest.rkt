@@ -41,7 +41,7 @@
                            "release asset directory is missing"
                            "path" dist-dir))
   (define base-url
-    (format "https://github.com/turlamai/crucible/releases/download/v~a"
+    (format "https://github.com/turlamai-labs/crucible/releases/download/v~a"
             version))
   (define artifacts
     (for/list ([target (in-list cli-targets)])

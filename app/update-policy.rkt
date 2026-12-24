@@ -56,7 +56,7 @@
     (define expected-name
       (format "crucible-~a-~a-~a.zip" version platform architecture))
     (define expected-url
-      (format "https://github.com/turlamai/crucible/releases/download/v~a/~a"
+      (format "https://github.com/turlamai-labs/crucible/releases/download/v~a/~a"
               version expected-name))
     ;; Enforce exact immutable release/asset identity. No latest aliases,
     ;; redirect targets, URLs with queries or fragments, nor sibling files.
