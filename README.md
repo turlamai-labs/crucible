@@ -3,7 +3,7 @@
 **Agent-native ECU flashing — UDS over CAN, DoIP and LIN, driven by declarative flash plans and built for coding agents.**
 A focused flashing workflow: an AGPL engine for CI and agent automation, a resident-free CLI, deterministic JSON, meaningful exit codes and failure evidence. Development focuses on real ECU/adapter validation, not a paid edition.
 
-[![CI](https://github.com/turlamai/crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai/crucible/actions/workflows/ci.yml) ![platform](https://img.shields.io/badge/platform-Windows_%7C_Linux_%7C_macOS-lightgrey) [![built with](https://img.shields.io/badge/built%20with-Racket-9F1D35)](https://racket-lang.org/) [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/turlamai-labs/crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai-labs/crucible/actions/workflows/ci.yml) ![platform](https://img.shields.io/badge/platform-Windows_%7C_Linux_%7C_macOS-lightgrey) [![built with](https://img.shields.io/badge/built%20with-Racket-9F1D35)](https://racket-lang.org/) [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 **English** · [中文](README.zh-CN.md) · [User guide](https://crucible.jrtx.site/guide.html)
 
@@ -33,7 +33,7 @@ Not a CANoe clone: no vehicle-network simulation, no CAPL, no analysis-window co
 
 DoIP shipped hardware-verified (see the support matrix). The next gates: hardware LIN adapters and a plan library. CAN FD shipped: set `"dataLength": 64` in a plan (see `examples/plan.sim-fd.json`) and the whole loop — simulated ECU included — runs FD framing. LIN shipped simulated: `racket app/cli.rkt flash examples/plan.sim.json --transport lin`.
 
-**Released**: v0.2.0 ships the agent-first CLI and the three desktop hosts for Windows x64, Linux x64/arm64 and macOS arm64/x64 — versioned ZIP per platform plus one verified SHA256SUMS on the [Releases](https://github.com/turlamai/crucible/releases/latest) page. Bilingual user guide: <https://crucible.jrtx.site/guide.html>.
+**Released**: v0.2.0 ships the agent-first CLI and the three desktop hosts for Windows x64, Linux x64/arm64 and macOS arm64/x64 — versioned ZIP per platform plus one verified SHA256SUMS on the [Releases](https://github.com/turlamai-labs/crucible/releases/latest) page. Bilingual user guide: <https://crucible.jrtx.site/guide.html>.
 
 ## Quick start
 
@@ -47,7 +47,7 @@ unzip crucible-0.1.0-macos-arm64.zip -d crucible
 Or run from source:
 
 ```bash
-git clone https://github.com/turlamai/crucible.git
+git clone https://github.com/turlamai-labs/crucible.git
 cd crucible
 raco pkg install --auto --name crucible --link racket
 racket app/cli.rkt flash examples/plan.sim.json
@@ -143,5 +143,5 @@ AGPL-3.0.
 Install the shared transport before running `app/mcp.rkt` or `scripts/mcp-smoke.rkt`. The standalone CLI archives do not include the MCP server. Clients must send a complete MCP initialize request followed by `notifications/initialized` before listing or calling tools.
 
 ```sh
-raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
+raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai-labs/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
 ```

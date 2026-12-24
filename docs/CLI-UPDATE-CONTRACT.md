@@ -18,7 +18,7 @@ read local flashing plans, or alter any configured transport. It requires:
 - A valid stable-channel, newer SemVer release for application
   `site.jrtx.crucible` and exactly the current OS/architecture.
 - A `cli`-component portable ZIP entry with an immutable canonical tag URL:
-  `https://github.com/turlamai/crucible/releases/download/v<version>/crucible-<version>-<os>-<arch>.zip`.
+  `https://github.com/turlamai-labs/crucible/releases/download/v<version>/crucible-<version>-<os>-<arch>.zip`.
   Moving `latest` aliases are for human convenience, **not signed payload
   identity**.
 - A 1 MiB maximum manifest and 512 MiB signed ZIP size limit. The

@@ -14,8 +14,8 @@
 ;; signed URL stays the identity the policy checked; the transfer goes to
 ;; the edge first and to GitHub when the edge cannot deliver. Size and
 ;; SHA-256 are verified from the signed manifest whichever host answered.
-(define edge-release-base "https://dl.jrtx.site/turlamai/crucible/releases/download")
-(define github-release-base "https://github.com/turlamai/crucible/releases/download")
+(define edge-release-base "https://dl.jrtx.site/turlamai-labs/crucible/releases/download")
+(define github-release-base "https://github.com/turlamai-labs/crucible/releases/download")
 (define (artifact-url-on-edge url)
   (if (string-prefix? url github-release-base)
       (string-append edge-release-base (substring url (string-length github-release-base)))
@@ -109,7 +109,7 @@
   (define pub (datum->pk-key (pk-key->datum signer 'rkt-public) 'rkt-public))
   (define payload #"synthetic zip bytes")
   (define digest (bytes->hex-string (sha256-bytes payload)))
-  (define url "https://github.com/turlamai/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip")
+  (define url "https://github.com/turlamai-labs/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip")
   (define asset (update-artifact 'linux 'x64 url digest (bytes-length payload) 'zip '() 'cli))
   (define manifest
     (update-manifest crucible-update-application-id "0.2.0" 2 'stable

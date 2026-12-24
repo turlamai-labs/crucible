@@ -17,7 +17,7 @@
 (define pub (datum->pk-key (pk-key->datum signer 'rkt-public) 'rkt-public))
 (define key-id "crucible-test-2026")
 (define canonical-url
-  "https://github.com/turlamai/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip")
+  "https://github.com/turlamai-labs/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip")
 (define cli-asset
   (update-artifact 'linux 'x64 canonical-url (make-string 64 #\a)
                    100000 'zip '() 'cli))
@@ -73,9 +73,9 @@
 ;; foreign GitHub owner, wrong archive, or query/fragment-bearing path.
 (for ([url (in-list
             (list
-             "https://github.com/turlamai/crucible/releases/latest/download/crucible-linux-x64.zip"
+             "https://github.com/turlamai-labs/crucible/releases/latest/download/crucible-linux-x64.zip"
              "https://github.com/other/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.zip"
-             "https://github.com/turlamai/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.exe"
+             "https://github.com/turlamai-labs/crucible/releases/download/v0.2.0/crucible-0.2.0-linux-x64.exe"
              (string-append canonical-url "?download=1")
              (string-append canonical-url "#fragment")))])
   (define altered
