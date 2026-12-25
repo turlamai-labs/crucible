@@ -180,7 +180,7 @@ jobs:
           set -euo pipefail
           VERSION="$(printf '%s' "$GITHUB_REF_NAME" | cut -c2-)"
           mkdir -p public
-          for suffix in linux-arm64 linux-x64 macos-arm64 macos-x64 windows-x64; do
+          for suffix in linux-arm64 linux-x64 macos-arm64 windows-x64; do
             name="crucible-$VERSION-$suffix.zip"
             test -s "artifacts/$name" || { echo "::error::Missing $name"; exit 1; }
             cp "artifacts/$name" "public/$name"
