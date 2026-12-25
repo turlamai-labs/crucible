@@ -23,7 +23,7 @@ jobs:
             racket-arch: x64
           - os: windows-latest
             racket-arch: x64
-          - os: macos-latest
+          - os: [self-hosted, macos-vmpal]
             racket-arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
@@ -32,12 +32,28 @@ jobs:
         shell: bash
         run: bash scripts/check-release-version.sh
       - name: Setup Racket
+        if: runner.os != 'macOS'
         uses: Bogdanp/setup-racket@v1.15
         with:
           architecture: ${{ matrix.racket-arch }}
           distribution: full
           variant: CS
           version: '9.3'
+      - name: Use Racket on the shared macOS runner
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # Racket is preinstalled in the VMPal macOS virtual machine.
+          version="9.3"
+          case "$version" in stable|current) version=9.3 ;; esac
+          echo "$HOME/tools/racket-$version/bin" >> "$GITHUB_PATH"
+          if [ -d "$HOME/tools/cmake/CMake.app/Contents/bin" ]; then
+            echo "$HOME/tools/cmake/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+          fi
+          # The system openssl is LibreSSL without Ed25519.
+          if [ -d "$HOME/tools/openssl/bin" ]; then
+            echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
+          fi
       - name: Install package
         run: raco pkg install --auto --name crucible --link racket
       - name: Compile standalone domain before installing desktop frameworks
