@@ -33,7 +33,7 @@ Not a CANoe clone: no vehicle-network simulation, no CAPL, no analysis-window co
 
 DoIP shipped hardware-verified (see the support matrix). The next gates: hardware LIN adapters and a plan library. CAN FD shipped: set `"dataLength": 64` in a plan (see `examples/plan.sim-fd.json`) and the whole loop — simulated ECU included — runs FD framing. LIN shipped simulated: `racket app/cli.rkt flash examples/plan.sim.json --transport lin`.
 
-**Released**: v0.2.0 ships the agent-first CLI and the three desktop hosts for Windows x64, Linux x64/arm64 and macOS arm64/x64 — versioned ZIP per platform plus one verified SHA256SUMS on the [Releases](https://github.com/turlamai-labs/crucible/releases/latest) page. Bilingual user guide: <https://crucible.jrtx.site/guide.html>.
+**Released**: v0.2.0 ships the agent-first CLI and the three desktop hosts for Windows x64, Linux x64/arm64 and macOS arm64/x64 — versioned ZIP per platform plus one verified SHA256SUMS, served through `dl.jrtx.site` from the [product page](https://crucible.jrtx.site/) ([GitHub Releases](https://github.com/turlamai-labs/crucible/releases/latest) is the fallback and carries the release notes). Bilingual user guide: <https://crucible.jrtx.site/guide.html>.
 
 ## Quick start
 
