@@ -32,7 +32,7 @@ Crucible 就是围绕这个闭环构建的。
 
 DoIP 已真机验证（见支持矩阵）。下一道门：硬件 LIN 适配器与计划库。
 
-**已发布**：v0.2.0 交付 agent 优先 CLI 与三桌面宿主，覆盖 Windows x64、Linux x64/arm64 与 macOS arm64/x64——每平台 zip + SHA-256，另有汇总 SHA256SUMS，见 [Releases](https://github.com/turlamai-labs/crucible/releases/latest)。双语用户手册：<https://crucible.jrtx.site/guide.html>。
+**已发布**：v0.2.0 交付 agent 优先 CLI 与三桌面宿主，覆盖 Windows x64、Linux x64/arm64 与 macOS arm64/x64——每平台 zip + SHA-256，另有汇总 SHA256SUMS；从[产品页](https://crucible.jrtx.site/)下载，文件经 `dl.jrtx.site` 中转，无法访问时回退到 [GitHub Releases](https://github.com/turlamai-labs/crucible/releases/latest)，发布说明也在那里。双语用户手册：<https://crucible.jrtx.site/guide.html>。
 
 `onFail` 仅允许初始会话收到明确 NRC 0x21 时重启一次；`resetAndRetry` 还要求复位正响应。安全访问或编程开始后不自动重放整事务。
 
