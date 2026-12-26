@@ -55,25 +55,37 @@ jobs:
             platform: linux
             arch: arm64
             racket-arch: arm64
-          - os: macos-latest
+          - os: [self-hosted, macos-vmpal]
             platform: macos
             arch: arm64
             racket-arch: arm64
-          - os: macos-15-intel
-            platform: macos
-            arch: x64
-            racket-arch: x64
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Racket (full CS distribution)
+        if: runner.os != 'macOS'
         uses: Bogdanp/setup-racket@v1.15
         with:
           version: '9.3'
           architecture: ${{ matrix.racket-arch }}
           distribution: full
           variant: CS
+      - name: Use Racket on the shared macOS runner
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # Racket is preinstalled in the VMPal macOS virtual machine.
+          version="9.3"
+          case "$version" in stable|current) version=9.3 ;; esac
+          echo "$HOME/tools/racket-$version/bin" >> "$GITHUB_PATH"
+          if [ -d "$HOME/tools/cmake/CMake.app/Contents/bin" ]; then
+            echo "$HOME/tools/cmake/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+          fi
+          # The system openssl is LibreSSL without Ed25519.
+          if [ -d "$HOME/tools/openssl/bin" ]; then
+            echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Install package
         run: raco pkg install --auto --name crucible --link racket
@@ -168,7 +180,7 @@ jobs:
           set -euo pipefail
           VERSION="$(printf '%s' "$GITHUB_REF_NAME" | cut -c2-)"
           mkdir -p public
-          for suffix in linux-arm64 linux-x64 macos-arm64 macos-x64 windows-x64; do
+          for suffix in linux-arm64 linux-x64 macos-arm64 windows-x64; do
             name="crucible-$VERSION-$suffix.zip"
             test -s "artifacts/$name" || { echo "::error::Missing $name"; exit 1; }
             cp "artifacts/$name" "public/$name"
