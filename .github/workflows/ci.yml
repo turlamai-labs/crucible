@@ -103,7 +103,7 @@ jobs:
       - name: Setup Racket
         uses: Bogdanp/setup-racket@v1.15
         with:
-          architecture: x64
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
           distribution: full
           variant: CS
           version: '9.3'
