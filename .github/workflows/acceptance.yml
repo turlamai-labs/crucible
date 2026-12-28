@@ -2,8 +2,10 @@ name: Product Acceptance
 
 on:
   push:
+    paths-ignore: ["README.md", "README.zh-CN.md", "site/family.css", "site/family.js", "site/site-kit.version"]
     branches: [main]
   pull_request:
+    paths-ignore: ["README.md", "README.zh-CN.md", "site/family.css", "site/family.js", "site/site-kit.version"]
     branches: [main]
   workflow_dispatch:
 
@@ -48,7 +50,7 @@ jobs:
         with:
           name: crucible-acceptance-windows
           path: .rivet/acceptance
-          if-no-files-found: warn
+          if-no-files-found: error
 
   macos:
     name: macOS packaged SwiftUI acceptance (${{ matrix.arch }})
@@ -84,7 +86,7 @@ jobs:
         with:
           name: crucible-acceptance-macos-${{ matrix.arch }}
           path: .rivet/acceptance
-          if-no-files-found: warn
+          if-no-files-found: error
 
   linux:
     name: Linux packaged GTK4 acceptance
@@ -124,7 +126,7 @@ jobs:
         with:
           name: crucible-acceptance-linux
           path: .rivet/acceptance
-          if-no-files-found: warn
+          if-no-files-found: error
 
   glaze-native:
     name: Glaze packaged window and API smoke (${{ matrix.arch }}, ${{ matrix.os }})
@@ -171,5 +173,5 @@ jobs:
         with:
           name: crucible-glaze-smoke-${{ matrix.os }}-${{ matrix.arch }}
           path: .glaze/acceptance/
-          if-no-files-found: warn
+          if-no-files-found: error
           include-hidden-files: true
