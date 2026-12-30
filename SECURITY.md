@@ -46,7 +46,7 @@ In scope:
   (contract: [docs/CLI-UPDATE-CONTRACT.md](docs/CLI-UPDATE-CONTRACT.md) —
   SHA256SUMS, no signed feed, no embedded trust root). The offline
   update-preview policy (`app/update-policy.rkt`) and the offline
-  five-archive signer (`scripts/sign-cli-update-manifest.rkt`) must
+  four-archive signer (`scripts/sign-cli-update-manifest.rkt`) must
   keep their fail-closed properties: an installed CLI trusts only its
   **embedded** public key and pinned key id, never a key advertised by
   a feed, environment or caller-controlled URL.

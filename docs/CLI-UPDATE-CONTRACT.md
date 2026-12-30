@@ -29,11 +29,11 @@ query/fragment substitution, app-component substitution, unsupported platform,
 downgrades and oversized metadata or payloads. CI runs these tests on all
 three operating systems without accessing any production release credentials.
 
-## Offline five-platform signing preparation
+## Offline four-platform signing preparation
 
 `scripts/sign-cli-update-manifest.rkt` prepares the exact signed vNext
-manifest from these five versioned ZIPs: Windows x64; Linux x64 and arm64;
-macOS x64 and arm64. Its required inputs are the version, build number,
+manifest from these four versioned ZIPs: Windows x64; Linux x64 and arm64;
+macOS arm64. Its required inputs are the version, build number,
 physical archive directory, protected Ed25519 private key file, separately
 pinned **client-trusted** public key file, and key identifier.
 
@@ -45,7 +45,7 @@ racket scripts/sign-cli-update-manifest.rkt \
   --key-id crucible-release-2026
 ```
 
-The script requires all five files, signs their exact SHA-256 and sizes with
+The script requires all four files, signs their exact SHA-256 and sizes with
 the official immutable version-tag URLs, then verifies the written Ed25519
 wrapper using the client public key *before atomically publishing* the
 manifest. A signer mismatch or missing archive leaves an existing

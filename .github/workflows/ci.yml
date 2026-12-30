@@ -78,7 +78,7 @@ jobs:
         run: raco test tests/cli-update-trust-integration-test.rkt
       - name: CLI identity contract tests (--version, exit codes)
         run: raco test tests/cli-test.rkt
-      - name: Sign five synthetic CLI archives and reject wrong trust key
+      - name: Sign four synthetic CLI archives and reject wrong trust key
         run: raco test tests/sign-cli-update-manifest-test.rkt
       - name: Compile signed CLI manifest publisher
         run: raco make scripts/sign-cli-update-manifest.rkt

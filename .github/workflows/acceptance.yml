@@ -61,7 +61,6 @@ jobs:
       matrix:
         include:
           - { arch: arm64, runner: macos-15, racket-arch: arm64 }
-          - { arch: x64, runner: macos-15-intel, racket-arch: x64 }
     steps:
       - uses: actions/checkout@v4
       - uses: Bogdanp/setup-racket@v1.15
@@ -138,7 +137,6 @@ jobs:
         include:
           - { os: windows-latest, arch: x64 }
           - { os: macos-15, arch: arm64 }
-          - { os: macos-15-intel, arch: x64 }
           - { os: ubuntu-24.04, arch: x64 }
     steps:
       - uses: actions/checkout@v4

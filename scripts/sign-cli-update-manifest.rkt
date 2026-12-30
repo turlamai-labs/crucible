@@ -1,6 +1,6 @@
 #lang racket/base
 
-;; Offline publisher: signs the exact five standalone Crucible CLI archives.
+;; Offline publisher: signs the exact four standalone Crucible CLI archives.
 ;; Intentionally NOT wired into the live release job until production release
 ;; keys and the installed CLI's pinned public trust root have been provisioned.
 ;; No private signing key is stored here or printed to logs.
@@ -16,8 +16,7 @@
          parse-sign-cli-update-arguments)
 
 (define cli-targets
-  '((windows x64) (linux x64) (linux arm64)
-    (macos x64) (macos arm64)))
+  '((windows x64) (linux x64) (linux arm64) (macos arm64)))
 
 (define (expected-asset-name version platform arch)
   (format "crucible-~a-~a-~a.zip" version platform arch))

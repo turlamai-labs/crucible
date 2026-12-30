@@ -23,7 +23,7 @@
 (define output (build-path dist "update-manifest.json"))
 (define version "0.2.0")
 (define targets
-  '((windows x64) (linux x64) (linux arm64) (macos x64) (macos arm64)))
+  '((windows x64) (linux x64) (linux arm64) (macos arm64)))
 
 (define (write-key path key format)
   (call-with-output-file path
@@ -63,7 +63,7 @@
                   "site.jrtx.crucible")
     (check-equal? (update-manifest-version verified) "0.2.0")
     (check-equal? (update-manifest-channel verified) 'stable)
-    (check-equal? (length (update-manifest-artifacts verified)) 5)
+    (check-equal? (length (update-manifest-artifacts verified)) 4)
     (for ([artifact (in-list (update-manifest-artifacts verified))])
       (define name
         (format "crucible-~a-~a-~a.zip" version
@@ -101,7 +101,7 @@
                   "crucible-2026" #:output output)))
     (check-equal? (file->bytes output) known-good)
 
-    ;; A missing architecture invalidates the whole five-asset release.
+    ;; A missing architecture invalidates the whole four-asset release.
     (set! absent
       (build-path dist "crucible-0.2.0-macos-arm64.zip"))
     (delete-file absent)

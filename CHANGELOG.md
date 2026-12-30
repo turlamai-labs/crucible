@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Removed
+
+- Intel macOS build: release archives and the signed CLI update manifest
+  ship Apple silicon only, matching the supported-platform policy.
+
 ### Added
 
 - **`chunkSplitOffsets` plan field** — sectioned-download ECUs reject

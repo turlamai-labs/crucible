@@ -115,7 +115,6 @@
           <tr><td><code>crucible-0.1.0-linux-x64.zip</code></td><td>Linux · x64</td><td><code>bin/crucible</code></td></tr>
           <tr><td><code>crucible-0.1.0-linux-arm64.zip</code></td><td>Linux · arm64</td><td><code>bin/crucible</code></td></tr>
           <tr><td><code>crucible-0.1.0-macos-arm64.zip</code></td><td>macOS · Apple Silicon</td><td><code>bin/crucible</code></td></tr>
-          <tr><td><code>crucible-0.1.0-macos-x64.zip</code></td><td>macOS · Intel</td><td><code>bin/crucible</code></td></tr>
         </tbody>
       </table>
       <p data-i18n="g.qs-unzip-p">macOS / Linux：</p>
@@ -289,7 +288,7 @@ crucible dtc clear</div>
       <h2 data-i18n="g.faq-title">常见问题</h2>
 
       <h3 data-i18n="g.faq-q1">支持哪些平台？</h3>
-      <p data-i18n="g.faq-a1">Windows x64、Linux x64 / arm64、macOS arm64 / x64，共五个 zip 资产，均从 Releases 页下载，SHA256SUMS 可整包校验。</p>
+      <p data-i18n="g.faq-a1">Windows x64、Linux x64 / arm64、macOS arm64，共四个 zip 资产，均从 Releases 页下载，SHA256SUMS 可整包校验。</p>
 
       <h3 data-i18n="g.faq-q2">刷真机需要什么硬件？</h3>
       <p data-i18n="g.faq-a2">CLI 当前开放两条通道：内置模拟 ECU（免硬件）与 DoIP 以太网真机（任意平台，ECU/网关以太网可达即可，默认端口 13400）。SocketCAN（Linux）与 PEAK PCAN（Windows）的 CAN 传输在引擎层已就绪并有测试覆盖，CLI 接线在后续版本开放。</p>
@@ -393,7 +392,7 @@ crucible dtc clear</div>
       'g.plan-agent-body': 'Plans are plain JSON — versionable and reviewable: have the agent draft a plan from the OEM spec → crucible verify for the fingerprint → write expectedFingerprint back → full dress rehearsal on the simulated ECU → only then real hardware. Every step prints deterministic JSON.',
       'g.faq-title': 'FAQ',
       'g.faq-q1': 'Which platforms are supported?',
-      'g.faq-a1': 'Windows x64, Linux x64 / arm64, macOS arm64 / x64 — five zip assets, all on the Releases page, verifiable against the per-asset .sha256 files and the combined SHA256SUMS.',
+      'g.faq-a1': 'Windows x64, Linux x64 / arm64, macOS arm64 — four zip assets, all on the Releases page, verifiable against the per-asset .sha256 files and the combined SHA256SUMS.',
       'g.faq-q2': 'What hardware do I need for a real ECU?',
       'g.faq-a2': 'The CLI currently opens two channels: the built-in simulated ECU (hardware-free) and real ECUs over DoIP Ethernet (any platform — an Ethernet-reachable ECU or gateway, default port 13400). The SocketCAN (Linux) and PEAK PCAN (Windows) CAN transports are ready and tested at the engine layer; wiring them into the CLI lands in a later release.',
       'g.faq-q3': 'How does this relate to vFlash?',
@@ -481,7 +480,7 @@ crucible dtc clear</div>
       'g.plan-agent-body': '计划是纯 JSON、可版本化、可评审：让 agent 从 OEM 规格书起草计划 → crucible verify 拿指纹 → 回写 expectedFingerprint → 模拟 ECU 上全量预演 → 再上真机。每一步的输出都是确定性 JSON。',
       'g.faq-title': '常见问题',
       'g.faq-q1': '支持哪些平台？',
-      'g.faq-a1': 'Windows x64、Linux x64 / arm64、macOS arm64 / x64，共五个 zip 资产，均从 Releases 页下载，SHA256SUMS 可整包校验。',
+      'g.faq-a1': 'Windows x64、Linux x64 / arm64、macOS arm64，共四个 zip 资产，均从 Releases 页下载，SHA256SUMS 可整包校验。',
       'g.faq-q2': '刷真机需要什么硬件？',
       'g.faq-a2': 'CLI 当前开放两条通道：内置模拟 ECU（免硬件）与 DoIP 以太网真机（任意平台，Fireserver/网关+网线即可，默认端口 13400）。SocketCAN（Linux）与 PEAK PCAN（Windows）的 CAN 传输在引擎层已就绪并有测试覆盖，CLI 接线在后续版本开放。',
       'g.faq-q3': '和 vFlash 是什么关系？',
