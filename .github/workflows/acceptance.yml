@@ -55,6 +55,7 @@ jobs:
   macos:
     name: macOS packaged SwiftUI acceptance (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'macos')
     timeout-minutes: 45
     strategy:
       fail-fast: false
