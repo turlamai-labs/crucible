@@ -8,6 +8,8 @@ on:
     paths-ignore: ["README.md", "README.zh-CN.md", "site/family.css", "site/family.js", "site/site-kit.version"]
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "56 6 * * *"
 
 permissions:
   contents: read
@@ -55,11 +57,13 @@ jobs:
   macos:
     name: macOS packaged SwiftUI acceptance (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'macos')
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
+          - { arch: arm64, runner: macos-15, racket-arch: arm64 }
     steps:
       - uses: actions/checkout@v4
       - uses: Bogdanp/setup-racket@v1.15
