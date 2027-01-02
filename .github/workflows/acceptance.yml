@@ -2,7 +2,8 @@ name: Product Acceptance
 
 on:
   push:
-    branches: [main]
+    # Temporary stacked migration qualification; remove after consolidation.
+    branches: [main, migration/glaze-windows-dialog-qualification]
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -1,0 +1,99 @@
+name: Glaze native dialog qualification
+on:
+  push:
+    branches: [migration/glaze-windows-dialog-qualification]
+permissions:
+  contents: read
+jobs:
+  windows-dialog:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Bogdanp/setup-racket@v1.15
+        with:
+          architecture: x64
+          distribution: full
+          variant: CS
+          version: '9.3'
+      - name: Install engine and fixed Glaze/Waybill pair
+        shell: bash
+        run: |
+          raco pkg install --auto --name flashpilot --link racket
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/waybill.git#bb13b2ec28991951343f244e4835b67fdcb895e2'
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#b7c809b5f7fe5537cb41e9cd2fe32a0bc57120c2'
+          raco test -l glaze/dialogs
+      - name: Exercise actual native cancellation and save
+        shell: pwsh
+        run: '& scripts/glaze-windows-dialog-smoke.ps1 -Output .glaze/acceptance/windows-native-dialog'
+      - name: Retain actual dialog evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flashpilot-native-dialog-windows
+          path: .glaze/acceptance/windows-native-dialog/
+          include-hidden-files: true
+          if-no-files-found: warn
+  macos-dialog:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Bogdanp/setup-racket@v1.15
+        with:
+          architecture: ${{ matrix.arch }}
+          distribution: full
+          variant: CS
+          version: '9.3'
+      - name: Install engine and fixed Glaze/Waybill pair
+        run: |
+          raco pkg install --auto --name flashpilot --link racket
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/waybill.git#bb13b2ec28991951343f244e4835b67fdcb895e2'
+          raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#b7c809b5f7fe5537cb41e9cd2fe32a0bc57120c2'
+      - name: Exercise actual macOS native save panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$PWD/.glaze/acceptance/macos-native-dialog"
+          mkdir -p "$out"
+          swiftc scripts/glaze-macos-dialog-smoke.swift -o "$RUNNER_TEMP/dialog-driver" -framework AppKit -framework ApplicationServices
+          harness="$PWD/scripts/glaze-macos-dialog-host.rkt"
+          cd "$out"
+          racket "$harness" "$out" > "$out/native-dialog.log" 2>&1 &
+          pid=$!
+          cleanup() {
+            kill -KILL "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            cat "$out/native-dialog.log"
+          }
+          trap cleanup EXIT
+          python3 - "$RUNNER_TEMP/dialog-driver" "$pid" "$out/native-dialog.log" "$out" <<'PY'
+          import subprocess, sys
+          subprocess.run(sys.argv[1:], check=True, timeout=150)
+          PY
+          wait "$pid"
+          python3 - "$out" <<'PY'
+          import json, pathlib, sys
+          out = pathlib.Path(sys.argv[1])
+          report = json.loads((out / "dialog-report.json").read_text())
+          assert report["scope"] == "native-dialog-adapter-integration"
+          assert report["platform"] == "macos" and report["hardware"] == "none"
+          assert report["cancel"]["status"] == "cancelled"
+          assert report["save"]["status"] == "saved"
+          assert report["exactSnapshot"] is True
+          assert (out / "verification-evidence.json").is_file()
+          PY
+      - name: Retain macOS dialog evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flashpilot-native-dialog-macos-${{ matrix.arch }}
+          path: .glaze/acceptance/macos-native-dialog/
+          include-hidden-files: true
+          if-no-files-found: warn

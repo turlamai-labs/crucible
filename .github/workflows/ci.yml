@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Temporary stacked migration qualification; remove after consolidation.
+    branches: [main, migration/glaze-windows-dialog-qualification]
     tags: ['v*']
   pull_request:
     branches: [main]
