@@ -49,15 +49,21 @@
     (error 'export-verification-evidence! "choose a file in an existing directory"))
   (when (occupied? target)
     (error 'export-verification-evidence! "destination already exists"))
-  (define stage (make-temporary-file "flashpilot-verification-~a.tmp" #f parent))
+  (define stage #f)
   (dynamic-wind
     void
     (lambda ()
+      ;; Register the stage inside the protected extent, without a break
+      ;; between file creation and storing its cleanup handle.
+      (parameterize-break #f
+        (set! stage (make-temporary-file "flashpilot-verification-~a.tmp" #f parent)))
       (call-with-output-file stage #:exists 'truncate #:mode 'binary
         (lambda (out) (write-bytes (verification-evidence-bytes snapshot) out)))
       (rename-file-or-directory stage target #f)
       target)
-    (lambda () (when (file-exists? stage) (delete-file stage)))))
+    (lambda ()
+      (parameterize-break #f
+        (when (and stage (file-exists? stage)) (delete-file stage))))))
 (module+ test
   (require rackunit racket/runtime-path "domain.rkt")
   (define-runtime-path examples "../examples")
@@ -95,6 +101,26 @@
       (check-equal? (hash-ref (hash-ref failure 'error) 'kind) "plan-unreadable")
       (check-exn exn:fail? (lambda () (export-verification-evidence! evidence (build-path temp "missing" "report.json"))))
       (check-exn exn:fail? (lambda () (export-verification-evidence! evidence temp)))
+      ;; Occupied directories must remain directories, with their contents
+      ;; untouched; publication failures must not leave a staging file.
+      (define occupied-directory (build-path temp "occupied.json"))
+      (make-directory occupied-directory)
+      (define sentinel (build-path occupied-directory "keep"))
+      (call-with-output-file sentinel (lambda (out) (display "keep" out)))
+      (check-exn exn:fail?
+                 (lambda () (export-verification-evidence! evidence occupied-directory)))
+      (check-equal? (file->string sentinel) "keep")
+      (delete-directory/files occupied-directory)
+      (when (eq? (system-type 'os) 'unix)
+        ;; A dangling symlink is occupied even though file-exists? is false.
+        (define dangling (build-path temp "dangling.json"))
+        (define missing (build-path temp "must-not-be-created.json"))
+        (make-file-or-directory-link missing dangling)
+        (check-exn exn:fail?
+                   (lambda () (export-verification-evidence! evidence dangling)))
+        (check-true (link-exists? dangling))
+        (check-false (file-exists? missing))
+        (delete-file dangling))
       (for ([bad (in-list '("{}" "[]" "{\"ok\":true}" "not-json"))])
         (check-exn exn:fail? (lambda () (capture-verification-evidence bad))))
       (check-exn exn:fail? (lambda () (capture-verification-evidence (string-append source-result " {}"))))
