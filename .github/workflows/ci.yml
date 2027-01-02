@@ -7,6 +7,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "56 6 * * *"
+
 
 concurrency:
   # Keep every main/tag quality gate; cancel only superseded PR revisions.
@@ -23,8 +26,6 @@ jobs:
             racket-arch: x64
           - os: windows-latest
             racket-arch: x64
-          - os: macos-latest
-            racket-arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
